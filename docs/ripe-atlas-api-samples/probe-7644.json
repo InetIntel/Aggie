@@ -1,0 +1,89 @@
+{
+  "address_v4": "185.229.28.6",
+  "address_v6": "2a0d:6600:5::2",
+  "asn_v4": 39650,
+  "asn_v6": 39650,
+  "country_code": "IR",
+  "description": "Atrin Information & Communications Technology Company PJS",
+  "firmware_version": 5130,
+  "first_connected": 1762431640,
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      51.3295,
+      35.7195
+    ]
+  },
+  "id": 7644,
+  "is_anchor": true,
+  "is_public": true,
+  "last_connected": 1795194848,
+  "prefix_v4": "185.229.28.0/24",
+  "prefix_v6": "2a0d:6600::/29",
+  "status": {
+    "id": 1,
+    "name": "Connected",
+    "since": "2026-11-19T05:44:53Z"
+  },
+  "status_since": 1795067093,
+  "tags": [
+    {
+      "name": "system: Anchor",
+      "slug": "system-anchor"
+    },
+    {
+      "name": "system: Resolves A Correctly",
+      "slug": "system-resolves-a-correctly"
+    },
+    {
+      "name": "system: Resolves AAAA Correctly",
+      "slug": "system-resolves-aaaa-correctly"
+    },
+    {
+      "name": "system: IPv4 Works",
+      "slug": "system-ipv4-works"
+    },
+    {
+      "name": "system: IPv6 Works",
+      "slug": "system-ipv6-works"
+    },
+    {
+      "name": "system: IPv4 Capable",
+      "slug": "system-ipv4-capable"
+    },
+    {
+      "name": "system: IPv6 Capable",
+      "slug": "system-ipv6-capable"
+    },
+    {
+      "name": "system: IPv6 Stable 30d",
+      "slug": "system-ipv6-stable-30d"
+    },
+    {
+      "name": "system: IPv6 Stable 1d",
+      "slug": "system-ipv6-stable-1d"
+    },
+    {
+      "name": "system: IPv4 Stable 30d",
+      "slug": "system-ipv4-stable-30d"
+    },
+    {
+      "name": "system: IPv4 Stable 90d",
+      "slug": "system-ipv4-stable-90d"
+    },
+    {
+      "name": "system: IPv6 Stable 90d",
+      "slug": "system-ipv6-stable-90d"
+    },
+    {
+      "name": "system: IPv4 Stable 1d",
+      "slug": "system-ipv4-stable-1d"
+    },
+    {
+      "name": "system: Virtual",
+      "slug": "system-virtual"
+    }
+  ],
+  "total_uptime": 22846038,
+  "type": "Probe"
+}

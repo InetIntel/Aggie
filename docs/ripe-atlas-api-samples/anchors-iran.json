@@ -1,0 +1,110 @@
+{
+  "count": 25,
+  "results": [
+    {
+      "id": 1538,
+      "type": "Anchor",
+      "hostname": "ir-hdm-as62250",
+      "fqdn": "ir-hdm-as62250.anchors.atlas.ripe.net",
+      "probe": 6483,
+      "is_ipv4_only": true,
+      "ip_v4": "185.118.155.122",
+      "as_v4": 62250,
+      "ip_v4_gateway": "185.118.155.121",
+      "ip_v4_netmask": "255.255.255.252",
+      "ip_v6": null,
+      "as_v6": null,
+      "ip_v6_gateway": null,
+      "ip_v6_prefix": null,
+      "city": "hamedan",
+      "country": "IR",
+      "company": "atinet",
+      "nic_handle": "",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          48.3988186,
+          34.7607999
+        ]
+      },
+      "tlsa_record": "",
+      "is_disabled": true,
+      "is_replacement": false,
+      "replaces_anchor": null,
+      "date_live": "2019-01-18T18:20:00",
+      "date_decommissioned": "2022-04-20T07:50:53.602914",
+      "hardware_version": 99,
+      "logo_url": null
+    },
+    {
+      "id": 3896,
+      "type": "Anchor",
+      "hostname": "ir-ifn-as49556",
+      "fqdn": "ir-ifn-as49556.anchors.atlas.ripe.net",
+      "probe": 7645,
+      "is_ipv4_only": false,
+      "ip_v4": "80.244.7.34",
+      "as_v4": 49556,
+      "ip_v4_gateway": "80.244.7.33",
+      "ip_v4_netmask": "255.255.255.252",
+      "ip_v6": "2a13:5ac0:42::500",
+      "as_v6": 49556,
+      "ip_v6_gateway": "2a13:5ac0:42::1",
+      "ip_v6_prefix": 120,
+      "city": "Isfahan",
+      "country": "IR",
+      "company": "Webdade",
+      "nic_handle": "MI5530-RIPE",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          51.6659656,
+          32.6538966
+        ]
+      },
+      "tlsa_record": "",
+      "is_disabled": true,
+      "is_replacement": false,
+      "replaces_anchor": null,
+      "date_live": "2025-11-06T14:20:00",
+      "date_decommissioned": "2026-08-28T07:34:30",
+      "hardware_version": 99,
+      "logo_url": null
+    },
+    {
+      "id": 3183,
+      "type": "Anchor",
+      "hostname": "ir-ker-as201150-client",
+      "fqdn": "ir-ker-as201150-client.anchors.atlas.ripe.net",
+      "probe": 7133,
+      "is_ipv4_only": true,
+      "ip_v4": "46.249.122.98",
+      "as_v4": 201150,
+      "ip_v4_gateway": null,
+      "ip_v4_netmask": null,
+      "ip_v6": null,
+      "as_v6": null,
+      "ip_v6_gateway": null,
+      "ip_v6_prefix": null,
+      "city": "Kerman",
+      "country": "IR",
+      "company": "Didehban net",
+      "nic_handle": "",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          57.0749496,
+          30.2949806
+        ]
+      },
+      "tlsa_record": "",
+      "is_disabled": true,
+      "is_replacement": false,
+      "replaces_anchor": null,
+      "date_live": "2022-09-14T10:20:00.130717",
+      "date_decommissioned": "2026-05-18T10:33:45.000241",
+      "hardware_version": 99,
+      "logo_url": null
+    }
+  ]
+}

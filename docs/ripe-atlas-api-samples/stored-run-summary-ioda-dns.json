@@ -1,0 +1,162 @@
+{
+  "type": "dns",
+  "probesReported": 44,
+  "okCount": 43,
+  "failCount": 1,
+  "successRate": 0.9772727272727273,
+  "medianRtt": 74.213,
+  "asns": [
+    {
+      "asn": 58224,
+      "reported": 5,
+      "ok": 4
+    },
+    {
+      "asn": 39074,
+      "reported": 4,
+      "ok": 4
+    },
+    {
+      "asn": 58303,
+      "reported": 3,
+      "ok": 3
+    },
+    {
+      "asn": 12880,
+      "reported": 3,
+      "ok": 3
+    },
+    {
+      "asn": 204203,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 59441,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 43965,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 39650,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 200312,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 43754,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 49100,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 44244,
+      "reported": 2,
+      "ok": 2
+    },
+    {
+      "asn": 49847,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 9147,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 48551,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 203273,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 48314,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 25184,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 34369,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 218732,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 206065,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 50558,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 48359,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 14593,
+      "reported": 1,
+      "ok": 1
+    },
+    {
+      "asn": 49556,
+      "reported": 1,
+      "ok": 1
+    }
+  ],
+  "failedProbes": [
+    {
+      "probeId": 1008623,
+      "asn": 58224
+    }
+  ],
+  "resolverOutcomes": {
+    "rcode2": 1,
+    "ok": 73
+  },
+  "answers": [
+    {
+      "address": "198.49.23.144",
+      "count": 43
+    },
+    {
+      "address": "219.87.158.116",
+      "count": 1
+    }
+  ],
+  "expectedAnswer": "198.49.23.144",
+  "differentAnswers": [
+    {
+      "address": "219.87.158.116",
+      "count": 1
+    }
+  ]
+}

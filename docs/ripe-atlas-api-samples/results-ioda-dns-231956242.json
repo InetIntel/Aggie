@@ -1,0 +1,95 @@
+[
+  {
+    "fw": 5130,
+    "mver": "2.6.4",
+    "lts": 50,
+    "resultset": [
+      {
+        "time": 1795177565,
+        "lts": 50,
+        "subid": 1,
+        "submax": 1,
+        "dst_addr": "127.0.0.11",
+        "dst_port": "53",
+        "af": 4,
+        "src_addr": "127.0.0.1",
+        "proto": "UDP",
+        "result": {
+          "rt": 4000.903,
+          "size": 27,
+          "abuf": "DXCBAgABAAAAAAAABGlvZGEEbGl2ZQAAAQAB",
+          "ID": 3440,
+          "ANCOUNT": 0,
+          "QDCOUNT": 1,
+          "NSCOUNT": 0,
+          "ARCOUNT": 0
+        }
+      }
+    ],
+    "msm_id": 231956242,
+    "prb_id": 1008623,
+    "timestamp": 1795177565,
+    "msm_name": "Tdig",
+    "from": "151.232.164.147",
+    "type": "dns",
+    "group_id": 231956242,
+    "stored_timestamp": 1795177636
+  },
+  {
+    "fw": 5100,
+    "mver": "2.6.4",
+    "lts": 52293737,
+    "resultset": [
+      {
+        "time": 1795177597,
+        "lts": 52293737,
+        "subid": 1,
+        "submax": 2,
+        "dst_addr": "1.1.1.1",
+        "dst_port": "53",
+        "af": 4,
+        "src_addr": "185.229.133.26",
+        "proto": "UDP",
+        "result": {
+          "rt": 95.148,
+          "size": 63,
+          "abuf": "KCaBgAABAAEAAAABBGlvZGEEbGl2ZQAAAQABwAwAAQABAAA4QAAExjEXkAAAKQTQAAAAAAAJAAMABWZyYTE1",
+          "ID": 10278,
+          "ANCOUNT": 1,
+          "QDCOUNT": 1,
+          "NSCOUNT": 0,
+          "ARCOUNT": 1
+        }
+      },
+      {
+        "time": 1795177598,
+        "lts": 52293738,
+        "subid": 2,
+        "submax": 2,
+        "dst_addr": "4.2.2.2",
+        "dst_port": "53",
+        "af": 4,
+        "src_addr": "185.229.133.26",
+        "proto": "UDP",
+        "result": {
+          "rt": 91.605,
+          "size": 54,
+          "abuf": "kcWBgAABAAEAAAABBGlvZGEEbGl2ZQAAAQABwAwAAQABAAA2pAAExjEXkAAAKRAAAAAAAAAA",
+          "ID": 37317,
+          "ANCOUNT": 1,
+          "QDCOUNT": 1,
+          "NSCOUNT": 0,
+          "ARCOUNT": 1
+        }
+      }
+    ],
+    "msm_id": 231956242,
+    "prb_id": 1010472,
+    "timestamp": 1795177597,
+    "msm_name": "Tdig",
+    "from": "185.229.133.26",
+    "type": "dns",
+    "group_id": 231956242,
+    "stored_timestamp": 1795177823
+  }
+]
