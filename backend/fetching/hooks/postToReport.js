@@ -6,20 +6,39 @@ const SMTCTag = require('../../models/tag');
 
 const OONI_TAG_NAME = 'connectivity test';
 
-// Find-or-create so the OONI channel (running unattended, hourly) never needs
-// a human to pre-create this tag in Settings first.
-async function ensureOoniTag() {
-    const existing = await SMTCTag.findOne({ name: OONI_TAG_NAME });
+// Find-or-create so an unattended channel (OONI hourly, Atlas every 15 minutes) never
+// needs a human to pre-create its tags in Settings first.
+async function ensureTag(name, description) {
+    const existing = await SMTCTag.findOne({ name });
     if (existing) return existing;
     try {
-        return await SMTCTag.create({
-            name: OONI_TAG_NAME,
-            description: 'OONI network connectivity measurement alerts',
-        });
+        // category is required by the tag schema
+        return await SMTCTag.create({ name, description, category: 'measurement' });
     } catch (err) {
         // Another concurrent report creation won the race and created it first.
-        return SMTCTag.findOne({ name: OONI_TAG_NAME });
+        return SMTCTag.findOne({ name });
     }
+}
+
+async function ensureOoniTag() {
+    return ensureTag(OONI_TAG_NAME, 'OONI network connectivity measurement alerts');
+}
+
+const ATLAS_TAG_DESCRIPTIONS = {
+    'RIPE Atlas': 'RIPE Atlas measurement reports and alerts',
+    'RIPE Atlas Anchor': 'RIPE Atlas anchor round trip time and connectivity alerts',
+    'RIPE Atlas Ping': 'RIPE Atlas ping measurement runs and alerts',
+    'RIPE Atlas DNS': 'RIPE Atlas DNS measurement runs and alerts',
+};
+
+async function ensureAtlasTags(names) {
+    const tags = [];
+    for (const name of names || []) {
+        if (!ATLAS_TAG_DESCRIPTIONS[name]) continue;
+        const tag = await ensureTag(name, ATLAS_TAG_DESCRIPTIONS[name]);
+        if (tag) tags.push(tag._id);
+    }
+    return tags;
 }
 
 module.exports = async function postToReport(post, next) {
@@ -59,6 +78,11 @@ module.exports = async function postToReport(post, next) {
     if (platform === 'ooni') {
         const ooniTag = await ensureOoniTag();
         if (ooniTag) post.smtcTags = [ooniTag._id];
+    }
+
+    if (platform === 'atlas') {
+        const atlasTags = await ensureAtlasTags(raw && raw.tagNames);
+        if (atlasTags.length) post.smtcTags = atlasTags;
     }
 
     post.isOutageEvent = isOutageEvent;
@@ -123,7 +147,8 @@ module.exports = async function postToReport(post, next) {
         platform === 'ioda' ||
         platform === 'cloudflare' ||
         platform === 'telegramBot' ||
-        platform === 'ooni'
+        platform === 'ooni' ||
+        platform === 'atlas'
     ) {
         metadata = {rawAPIResponse: raw} || null;
     } else if (platform === 'telegramUser') {
