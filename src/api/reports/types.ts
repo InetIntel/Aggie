@@ -15,6 +15,10 @@ export interface Report extends hasId {
   _media: MediaOptions[];
   _sourceNicknames: string[];
   asn?: string; // outage alerts (ioda/cloudflare), e.g. "as15169"; absent for social/region-scoped
+  geoScope?: string; // outage alerts: the country or region the alert covers
+  outageStartedAt?: string; // outage alerts
+  outageEndedAt?: string | null; // null while the outage is still running
+  isOutageOngoing?: boolean;
   escalated: boolean;
   _group?: string;
   addedToGroupAt?: string; // absent on reports linked before tracking existed

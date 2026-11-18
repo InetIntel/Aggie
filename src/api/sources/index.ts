@@ -1,5 +1,12 @@
 import axios from "axios";
-import { ObservedAsn, Source } from "./types";
+import {
+  AtlasMeasurementLookup,
+  AtlasProbeLookup,
+  AtlasRun,
+  AtlasSeriesResponse,
+  ObservedAsn,
+  Source,
+} from "./types";
 
 export const getSources = async () => {
   const { data } = await axios.get<Source[] | undefined>("/api/source");
@@ -34,5 +41,36 @@ export const editSource = async (sourceData: any) => {
 
 export const deleteSource = async (source: Source) => {
   const { data } = await axios.delete("/api/source/" + source._id);
+  return data;
+};
+
+// RIPE Atlas: check a measurement ID on Atlas before it is saved in a feed.
+export const lookupAtlasMeasurement = async (id: number) => {
+  const { data } = await axios.get<AtlasMeasurementLookup>(
+    "/api/source/atlas/measurement/" + id
+  );
+  return data;
+};
+
+// RIPE Atlas: check a probe ID (an anchor, for example) before it is saved in a feed.
+export const lookupAtlasProbe = async (id: number) => {
+  const { data } = await axios.get<AtlasProbeLookup>("/api/source/atlas/probe/" + id);
+  return data;
+};
+
+// RIPE Atlas: recent runs of a feed's all-probe measurements.
+export const getAtlasRuns = async (id: string, measurementId?: number) => {
+  const { data } = await axios.get<AtlasRun[]>("/api/source/" + id + "/atlas-runs", {
+    params: { measurementId, limit: 48 },
+  });
+  return data;
+};
+
+// RIPE Atlas: hourly series and probe status for a feed's anchor rows.
+export const getAtlasSeries = async (id: string, days = 7) => {
+  const { data } = await axios.get<AtlasSeriesResponse>(
+    "/api/source/" + id + "/atlas-series",
+    { params: { days } }
+  );
   return data;
 };

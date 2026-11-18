@@ -23,6 +23,7 @@ export const MEDIA_OPTIONS = [
   "ioda",
   "cloudflare",
   "ooni",
+  "atlas",
 ] as const;
 export type MediaOptions = (typeof MEDIA_OPTIONS)[number];
 
@@ -43,6 +44,7 @@ export const ALERT_MEDIA_OPTIONS = [
   "ioda",
   "cloudflare",
   "ooni",
+  "atlas",
 ] as const satisfies readonly MediaOptions[];
 
 export const DATA_SOURCE_OPTIONS = [
@@ -51,6 +53,7 @@ export const DATA_SOURCE_OPTIONS = [
   "Telescope",
   "Cloudflare Traffic",
   "OONI Web Connectivity",
+  "RIPE Atlas",
 ] as const;
 export type DataSourceOptions = (typeof DATA_SOURCE_OPTIONS)[number];
 
@@ -82,6 +85,7 @@ export const CREDENTIAL_OPTIONS = [
   "ioda",
   "cloudflare",
   "ooni",
+  "atlas",
 ] as const;
 export type CredentialOption = (typeof CREDENTIAL_OPTIONS)[number];
 
@@ -115,6 +119,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   ioda: "IODA",
   cloudflare: "Cloudflare",
   ooni: "OONI",
+  atlas: "RIPE Atlas",
 };
 
 // Fall back to the raw value if we don't have a friendly label for it.

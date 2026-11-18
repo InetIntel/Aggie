@@ -127,6 +127,8 @@ function renderAuthor(
       return report?.metadata?.rawAPIResponse?.dataSource;
     case "ooni":
       return "OONI";
+    case "atlas":
+      return "RIPE Atlas";
     case "mastodon":
       return report.metadata.accountHandle || report.author;
     default:
@@ -312,6 +314,24 @@ function renderText(
           {endDate === "now" ? "now" : formatDateTime(endDate, prefs)}
         </p>
       );
+    case "atlas": {
+      const raw = report?.metadata?.rawAPIResponse;
+      const ended = report?.outageEndedAt;
+      return (
+        <p
+          dir={detectTextDirection(report.content)}
+          className='text-black max-h-[10em] line-clamp-4 grow min-w-0 post-text dark:text-gray-300'
+        >
+          {formatText(report.content)}
+          {raw?.kind === "run_summary" && raw?.bucketStart && (
+            <> Run at {formatDateTime(new Date(raw.bucketStart * 1000).toISOString(), prefs)}.</>
+          )}
+          {raw?.kind !== "run_summary" && report.outageStartedAt && (
+            <> Since {formatDateTime(report.outageStartedAt, prefs)}{ended ? <>, ended {formatDateTime(ended, prefs)}</> : ", ongoing"}.</>
+          )}
+        </p>
+      );
+    }
     case "ooni": {
       const windowEnd = report?.metadata?.rawAPIResponse?.windowEnd;
       return (

@@ -47,6 +47,8 @@ export interface Source extends hasId {
   ooniTestName?: string;        // OONI: measurement test
   ooniDomains?: string[];       // OONI: watched domains
   ooniUseAllDomains?: boolean;  // OONI: watch all domains instead of the list
+  atlasMeasurements?: AtlasMeasurementRow[]; // RIPE Atlas: the measurements this feed watches
+  atlasThresholds?: AtlasThresholds;         // RIPE Atlas: per-feed alert settings
   accessPolicy?: SourceAccessPolicy;
   __v: number;
   lastReportDate?: string;
@@ -64,6 +66,8 @@ export interface EditableSource extends hasId {
   ooniTestName?: string;
   ooniDomains?: string[];
   ooniUseAllDomains?: boolean;
+  atlasMeasurements?: AtlasMeasurementRow[];
+  atlasThresholds?: AtlasThresholds;
   countryCodes?: string[];
   accessPolicy?: SourceAccessPolicy;
 }
@@ -74,4 +78,97 @@ export interface ObservedAsn {
   count: number;
   lastSeen?: string;
   geoScope?: string;
+}
+
+// RIPE Atlas ----------------------------------------------------------------
+
+// One row of a feed's measurement list. No probeIds means all probes in the
+// measurement (summarised per run); probeIds means a one-probe series (an anchor).
+export interface AtlasMeasurementRow {
+  label: string;
+  measurementId?: number;
+  measurementType: "ping" | "dns";
+  probeIds: number[];
+  af?: 4 | 6;
+  target?: string;
+  family?: string;
+}
+
+// Per-feed overrides of the alert thresholds. Every key is optional; the backend
+// falls back to its default for anything missing.
+export interface AtlasThresholds {
+  minAsnProbes?: number;
+  minProbes?: number;
+  failureRate?: number;
+  participationRatio?: number;
+  rttFactor?: number;
+  rttFloorMs?: number;
+  spikeHours?: number;
+  spikeWindow?: number;
+  baselineDays?: number;
+  recoveryHours?: number;
+  recoveryRuns?: number;
+}
+
+export interface AtlasMeasurementLookup {
+  id: number;
+  type: string;
+  supported: boolean;
+  af: number | null;
+  target: string | null;
+  description: string | null;
+  interval: number | null;
+  status: string | null;
+  isPublic: boolean;
+  isOneOff: boolean;
+  probesScheduled: number | null;
+  needsProbeIds: boolean;
+}
+
+export interface AtlasProbeLookup {
+  id: number;
+  asn: number | null;
+  status: string | null;
+  isAnchor: boolean;
+  countryCode: string | null;
+  description: string | null;
+}
+
+export interface AtlasRun {
+  measurementId: number;
+  measurementType: "ping" | "dns";
+  label: string;
+  target: string;
+  bucketStart: number; // seconds
+  probesReported: number;
+  okCount: number;
+  successRate: number | null;
+  medianRtt: number | null;
+}
+
+export interface AtlasSeriesHour {
+  hour: string;
+  n: number;
+  ok: number;
+  failed: number;
+  rttMedian: number | null;
+  rttP95: number | null;
+}
+
+export interface AtlasSeriesResponse {
+  from: string;
+  to: string;
+  series: {
+    key: string;
+    label: string;
+    probeId: number;
+    hours: AtlasSeriesHour[];
+  }[];
+  probes: {
+    id: number;
+    status: string | null;
+    statusSince?: number | null;
+    asn?: number | null;
+    description?: string | null;
+  }[];
 }

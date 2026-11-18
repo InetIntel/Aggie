@@ -27,6 +27,7 @@ import TwitterKWSearchPost from "./TwitterKWSearchPost";
 import IodaEvent from "./IodaEvent";
 import TrafficEvent from "./TrafficEvent";
 import OoniEvent from "./OoniEvent";
+import AtlasEvent from "./AtlasEvent";
 
 interface IProps {
   report: Report;
@@ -89,6 +90,8 @@ const SocialMediaPost = ({ report, showMedia, compact }: IProps) => {
         return <TrafficEvent report={report} compact={compact} />;
       case "ooni":
         return <OoniEvent report={report} />;
+      case "atlas":
+        return <AtlasEvent report={report} />;
       default:
         return (
           <>

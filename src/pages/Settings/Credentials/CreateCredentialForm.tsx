@@ -462,6 +462,31 @@ const CreateCredentialForm = ({ onClose, lockedType, onCreated }: IProps) => {
     </FormikWithSchema>
   );
 
+  const atlasSchema = Yup.object().shape({
+    name: Yup.string()
+      .required("Connection name required")
+      .max(50, "Max 50 characters")
+  });
+  type AtlasSchema = Yup.InferType<typeof atlasSchema>;
+
+  // RIPE Atlas measurements are public, so a connection carries no secrets.
+  const atlasForm = (
+    <FormikWithSchema
+      schema={atlasSchema}
+      onSubmit={(values: AtlasSchema) => {
+        doCreateCredential.mutate({
+          credentials: {},
+          name: values.name,
+          type: "atlas",
+        });
+      }}
+      loading={doCreateCredential.isLoading}
+      onClose={onClose}
+    >
+      <FormikInput name='name' label='Connection name' maxLength={50} />
+    </FormikWithSchema>
+  );
+
   const cloudflareSchema = Yup.object().shape({
     name: Yup.string()
       .required("Connection name required")
@@ -692,6 +717,7 @@ const CreateCredentialForm = ({ onClose, lockedType, onCreated }: IProps) => {
       {credentialType === "ioda" && iodaForm}
       {credentialType === "cloudflare" && cloudflareForm}
       {credentialType === "ooni" && ooniForm}
+      {credentialType === "atlas" && atlasForm}
     </>
   );
 };

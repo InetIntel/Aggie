@@ -18,6 +18,7 @@ import AggieButton from "../../../components/AggieButton";
 import ConfirmationDialog from "../../../components/ConfirmationDialog";
 import CreateEditSourceForm from "./CreateEditSourceForm";
 import { getSourceConfigRows } from "./sourceDisplay";
+import AtlasFeedPanel from "./AtlasFeedPanel";
 import { getCountryLabel } from "../../../components/CountryMultiSelect";
 
 import {
@@ -363,6 +364,8 @@ const SourceDetailsView = ({ id, onClose, initialEditing = false }: IProps) => {
                 </span>
               )}
             </DetailField>
+
+            {data?.media === "atlas" && <AtlasFeedPanel source={data} />}
 
             <DetailField label='Tags'>
               {data?.tags ? (
