@@ -137,6 +137,10 @@ sourceSchema.post('save', function () {
 
 sourceSchema.pre('remove', function (next) {
   sourceSchema.emit('source:remove', { _id: this._id.toString() });
+  if (this.media === 'atlas') {
+    require('./atlasSeries').deleteMany({ sourceId: this._id.toString() }).exec().then(function () { next(); }, next);
+    return;
+  }
   next();
 });
 
