@@ -177,3 +177,6 @@ module.exports = async function postToReport(post, next) {
 
     await next();
 }
+
+// Used by scripts that save Atlas reports without going through the fetching pipeline.
+module.exports.ensureAtlasTags = ensureAtlasTags;
