@@ -6,6 +6,7 @@ const credentialsTypes = [
   'telegramUser',
   'mastodon',
   'ooni',
+  'atlas',
 ];
 
 module.exports = credentialsTypes;

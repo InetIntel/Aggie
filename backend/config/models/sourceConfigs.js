@@ -6,6 +6,7 @@ const sourceMediaValues = [
     'telegramUser',
     'mastodon',
     'ooni',
+    'atlas',
 ]
 
 module.exports = sourceMediaValues;

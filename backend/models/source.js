@@ -44,6 +44,23 @@ var sourceSchema = new mongoose.Schema({
   ooniTestName: { type: String },          // OONI: measurement test (default web_connectivity)
   ooniDomains: { type: [String], default: [] }, // OONI: watched domains
   ooniUseAllDomains: { type: Boolean, default: false }, // OONI: watch all domains instead of the list
+  // RIPE Atlas: the measurements a feed watches. A row without probeIds is an
+  // all-probe measurement (summarised per run); a row with probeIds is a time
+  // series for those probes (e.g. an anchor). Editing the list recreates the channel.
+  atlasMeasurements: {
+    type: [{
+      _id: false,
+      label: { type: String },
+      measurementId: { type: Number },
+      measurementType: { type: String, enum: ['ping', 'dns'] },
+      probeIds: { type: [Number], default: [] },
+      af: { type: Number },
+      target: { type: String },
+      family: { type: String },
+    }],
+    default: [],
+  },
+  atlasThresholds: { type: Object }, // RIPE Atlas: per-feed overrides of the alert thresholds
   enabled: { type: Boolean, default: true },
   events: { type: Array, default: [] },
   unreadErrorCount: { type: Number, default: 0 },
