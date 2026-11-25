@@ -217,7 +217,10 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
 
       <div
         className={`relative overflow-hidden px-2 py-1 flex items-center justify-center ${
-          fillWidth ? "shrink-0" : "flex-1 min-h-[8rem]"
+          // 15rem keeps a readable plot after the IODA chart's X axis, zoom bar,
+          // time strip and legend take their share (~120px). At 8rem the plot
+          // collapsed to a few px and every signal looked like one flat line.
+          fillWidth ? "shrink-0" : "flex-1 min-h-[15rem]"
         }`}
       >
         {chart}

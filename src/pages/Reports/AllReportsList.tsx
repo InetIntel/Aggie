@@ -214,9 +214,19 @@ const AllReportsList = ({ alerts }: IProps) => {
     const next = !compareMode;
     setCompareMode(next);
     setImplicitCompare(false);
-    multiSelect.set([]);
     multiSelect.setActive(next);
-    if (!next) setCompareOpen(false);
+    if (!next) {
+      multiSelect.set([]);
+      setCompareOpen(false);
+      return;
+    }
+    const count = multiSelect.selection.length;
+    if (count === 0 || count > MAX_COMPARE) {
+      multiSelect.set([]);
+      return;
+    }
+    multiSelect.selection.forEach(prefetchChart);
+    if (count >= 2) setCompareOpen(true);
   }
 
   // Warm the per-report chart image so the compare modal renders it immediately.
