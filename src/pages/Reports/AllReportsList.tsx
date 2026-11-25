@@ -220,11 +220,12 @@ const AllReportsList = ({ alerts }: IProps) => {
       setCompareOpen(false);
       return;
     }
+    // Entering compare mode keeps any existing selection (e.g. after "Select
+    // all on this page"). Within the cap, launch the comparison directly when
+    // there are enough alerts. Over the cap, the Compare button stays disabled
+    // and the limit message asks the user to deselect some.
     const count = multiSelect.selection.length;
-    if (count === 0 || count > MAX_COMPARE) {
-      multiSelect.set([]);
-      return;
-    }
+    if (count === 0 || count > MAX_COMPARE) return;
     multiSelect.selection.forEach(prefetchChart);
     if (count >= 2) setCompareOpen(true);
   }
@@ -373,6 +374,7 @@ const AllReportsList = ({ alerts }: IProps) => {
         onToggle={toggleCompareMode}
         onCompare={() => setCompareOpen(true)}
         onClear={() => multiSelect.set([])}
+        max={MAX_COMPARE}
       />
     </div>
   ) : undefined;
@@ -478,17 +480,13 @@ const AllReportsList = ({ alerts }: IProps) => {
         {alerts && (
           <div className='flex flex-wrap items-center gap-2 mt-2 text-xs font-medium'>
             {viewToggle}
-            {compareMode && multiSelect.selection.length === 0 && (
-              <p className='text-slate-600 dark:text-gray-400'>
-                Select up to {MAX_COMPARE} alerts to compare.
-              </p>
-            )}
+            {/* Shown with nothing selected, and when "Select all" put more than
+                MAX_COMPARE alerts into compare mode. */}
             {compareMode &&
-              !implicitCompare &&
-              multiSelect.selection.length >= MAX_COMPARE && (
+              (multiSelect.selection.length === 0 ||
+                multiSelect.selection.length > MAX_COMPARE) && (
                 <p className='text-amber-700 dark:text-amber-300'>
-                  Maximum of {MAX_COMPARE} alerts selected - deselect one to pick
-                  another.
+                  Select up to {MAX_COMPARE} alerts to compare.
                 </p>
               )}
           </div>
