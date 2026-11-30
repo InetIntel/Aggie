@@ -40,6 +40,8 @@ const teamPermissions: Array<{
   label: string;
   description: string;
 }> = [
+  { key: "view team kpis", label: "View team KPIs", description: "See KPI activity for this team only." },
+  { key: "export kpis", label: "Export team KPIs", description: "Download this team's KPI report. Requires view access." },
   {
     key: "view data",
     label: "View team data",
@@ -55,6 +57,11 @@ const teamPermissions: Array<{
     label: "Manage incident access",
     description: "Set or change which teams can access an incident.",
   },
+];
+
+const teamPermissionGroups = [
+  { id: "data", label: "Reports and incidents", permissions: teamPermissions.filter(({ key }) => key !== "view team kpis" && key !== "export kpis") },
+  { id: "kpi", label: "KPIs and reporting", permissions: teamPermissions.filter(({ key }) => key === "view team kpis" || key === "export kpis") },
 ];
 
 const roleLabels: Record<TeamRole, string> = {
@@ -138,6 +145,8 @@ const TeamDetails = ({ session }: IProps) => {
     queryClient.setQueryData(["teams", params.id], updatedTeam);
     queryClient.invalidateQueries(["users"]);
     queryClient.invalidateQueries(["users", "manageable"]);
+    queryClient.invalidateQueries(["session"]);
+    queryClient.invalidateQueries(["kpis"]);
   };
 
   const doAddMember = useMutation(addTeamMember, {
@@ -459,8 +468,10 @@ const TeamDetails = ({ session }: IProps) => {
           <section className='team-card team-limits' aria-labelledby='team-limits-heading'>
             <h3 id='team-limits-heading'>Team-wide limits</h3>
             <p className='team-muted'>These limits apply to everyone on the team, even when a member has a broader role.</p>
-            <div className='team-limit-grid'>
-              {teamPermissions.filter((permission) => permission.key !== "view data").map((permission) => {
+            {teamPermissionGroups.map((group) => <fieldset key={group.id} className='team-permission-group'>
+              <legend>{group.label}</legend>
+              <div className='team-limit-grid'>
+              {group.permissions.filter((permission) => permission.key !== "view data").map((permission) => {
                 const blocked = deniedTeamPermissions.includes(permission.key);
                 return <div key={permission.key} className={`team-limit${blocked ? " team-limit-blocked" : ""}`}>
                   <div className='team-limit-header'><strong>{permission.label}</strong>
@@ -475,24 +486,28 @@ const TeamDetails = ({ session }: IProps) => {
                   </div><p>{permission.description}</p>
                 </div>;
               })}
-            </div>
+              </div>
+            </fieldset>)}
             {!isAdmin && <p className='team-muted'>Only an administrator can change limits for the whole team.</p>}
           </section>
 
           <section className='team-card team-exceptions' aria-labelledby='permission-exceptions-heading'>
             <h3 id='permission-exceptions-heading'>Member permission exceptions</h3>
             <p className='team-muted'>Global administrators have access to all teams. Team permission exceptions do not apply to these accounts.</p>
+            <p className='team-muted'>Account-level KPI denies still apply. Platform-wide KPI access is managed on the user's profile.</p>
             <p className='team-override-note'>*Custom override</p>
-            <div className='team-table-scroll' role='region' aria-label='Member permission exceptions' tabIndex={0}>
-              <table className='team-table team-permissions-table'>
-                <thead><tr><th scope='col'>Member</th>{teamPermissions.map((permission) => <th key={permission.key} scope='col'>{permission.label}</th>)}</tr></thead>
+            {teamPermissionGroups.map((group) => <fieldset key={group.id} className='team-permission-group'>
+              <legend>{group.label}</legend>
+              <div className='team-table-scroll' role='region' aria-label={`Member permission exceptions: ${group.label}`} tabIndex={0}>
+              <table className={`team-table team-permissions-table${group.id === "kpi" ? " team-permissions-table-kpi" : ""}`}>
+                <thead><tr><th scope='col'>Member</th>{group.permissions.map((permission) => <th key={permission.key} scope='col'>{permission.label}</th>)}</tr></thead>
                 <tbody>{permissionMembers.length ? permissionMembers.map((member) => {
                   const savedRole = getTeamRole(member);
                   const canEditPermissions = isAdmin || savedRole !== "team_lead";
                   const memberName = member.displayName || member.username;
                   return <tr key={member._id}>
                     <td><p className='team-member-name'>{memberName}</p><p>{roleLabels[savedRole]}</p></td>
-                    {teamPermissions.map((permission) => {
+                    {group.permissions.map((permission) => {
                       const choice = getPermissionChoice(member, permission.key);
                       const blockedByTeam = deniedTeamPermissions.includes(permission.key);
                       const allowed = !blockedByTeam && member.teamPermissions?.includes(permission.key) === true;
@@ -510,9 +525,10 @@ const TeamDetails = ({ session }: IProps) => {
                       </label></td>;
                     })}
                   </tr>;
-                }) : <tr><td colSpan={4} className='team-empty'>No members use team permission exceptions.</td></tr>}</tbody>
+                }) : <tr><td colSpan={group.permissions.length + 1} className='team-empty'>No members use team permission exceptions.</td></tr>}</tbody>
               </table>
-            </div>
+              </div>
+            </fieldset>)}
           </section>
         </div>
       </PlaceholderDiv>
