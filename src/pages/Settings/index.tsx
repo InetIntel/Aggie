@@ -66,11 +66,15 @@ function roleLinks(role: string | undefined, isTeamLead: boolean) {
 const Settings = () => {
   const location = useLocation();
   const { data: session } = useQuery(["session"], getSession);
+  const isTeamsPage = /^\/settings\/(teams|team\/[^/]+)\/?$/.test(location.pathname);
+  const teamsLayout = isTeamsPage
+    ? ` teams-settings${location.pathname.includes("/team/") ? " teams-settings-detail" : ""}`
+    : "";
 
   useEffect(() => {document.title = "Settings - Aggie"}, []);
 
   return (
-    <section className='max-w-screen-2xl mx-auto w-full px-4 flex flex-col min-[1080px]:flex-row gap-4'>
+    <section className={`max-w-screen-2xl mx-auto w-full px-4 flex flex-col min-[1080px]:flex-row gap-4${teamsLayout}`}>
       <nav className='flex flex-wrap min-[1080px]:flex-col gap-2 mt-3 min-[1080px]:pr-3 min-[1080px]:border-r border-slate-300 min-[1080px]:w-[260px] min-[1080px]:shrink-0 min-[1080px]:min-h-[80vh]'>
         {Object.entries(menuLinks(session?.role, session?.isTeamLead, session?._id)).map(([name, link]) => (
           <Link

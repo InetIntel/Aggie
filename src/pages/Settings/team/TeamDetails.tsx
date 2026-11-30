@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArrowLeft, faPlus, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import "./teams.css";
 
 import {
   addTeamMember,
@@ -30,7 +33,6 @@ interface IProps {
 }
 
 type TeamRole = "viewer" | "monitor" | "team_lead";
-type TeamTab = "overview" | "members" | "advanced";
 type PermissionChoice = "default" | "allow" | "deny";
 
 const teamPermissions: Array<{
@@ -84,7 +86,6 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 const TeamDetails = ({ session }: IProps) => {
   const params = useParams();
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedUserId, setSelectedUserId] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
   const [memberSearchQuery, setMemberSearchQuery] = useState("");
@@ -99,10 +100,6 @@ const TeamDetails = ({ session }: IProps) => {
   const [teamDescription, setTeamDescription] = useState("");
   const [teamCountryCodes, setTeamCountryCodes] = useState<string[]>([]);
 
-  const requestedTab = searchParams.get("tab");
-  const activeTab: TeamTab = requestedTab === "members" || requestedTab === "advanced"
-    ? requestedTab
-    : "overview";
   const isAdmin = session?.role === "admin";
   const isGlobalTeamLead = session?.role === "team_lead";
   const isScopedTeamLead = session?.isTeamLead === true && !isAdmin && !isGlobalTeamLead;
@@ -114,7 +111,8 @@ const TeamDetails = ({ session }: IProps) => {
   const trimmedMemberSearch = memberSearch.trim();
 
   useEffect(() => {
-    if (selectedUserId || trimmedMemberSearch.length < 2) {
+    if (selectedUserId) return;
+    if (trimmedMemberSearch.length < 2) {
       setMemberSearchQuery("");
       return;
     }
@@ -257,7 +255,6 @@ const TeamDetails = ({ session }: IProps) => {
   });
 
   const members = data?.members || [];
-  const adminMembers = members.filter((member) => member.accountRole === "admin");
   const permissionMembers = members.filter((member) => member.accountRole !== "admin");
   const teamLeads = permissionMembers.filter((member) => getTeamRole(member) === "team_lead");
   const monitors = permissionMembers.filter((member) => getTeamRole(member) === "monitor");
@@ -288,10 +285,6 @@ const TeamDetails = ({ session }: IProps) => {
     setActionError("");
   };
 
-  const setTab = (tab: TeamTab) => {
-    setSearchParams(tab === "overview" ? {} : { tab });
-  };
-
   const getPermissionChoice = (
     member: TeamMember,
     permission: TeamPermission
@@ -302,628 +295,234 @@ const TeamDetails = ({ session }: IProps) => {
   };
 
   if (isError) {
-    return (
-      <section className='mt-4'>
-        <Link to='/settings/teams' className='text-sm text-lime-800 hover:underline'>
-          Back to Teams
-        </Link>
-        <div className='mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800'>
-          {getErrorMessage(error, "Unable to load this team.")}
-        </div>
-      </section>
-    );
+    return <section className='teams-ui'>
+      <Link to='/settings/teams' className='team-back'><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
+      <p role='alert' className='team-feedback team-feedback-error'>{getErrorMessage(error, "Unable to load this team.")}</p>
+    </section>;
   }
 
   return (
-    <section className='mt-4 pb-8'>
-      <Link to='/settings/teams' className='text-sm text-lime-800 hover:underline'>
-        Back to Teams
-      </Link>
-
+    <section className='teams-ui' aria-label='Team details'>
+      <Link to='/settings/teams' className='team-back'><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
       <PlaceholderDiv loading={isLoading}>
-        <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-4 mt-3'>
-          <div className='flex justify-between items-start gap-3'>
+        <div className='team-stack'>
+          <div className='team-card team-summary'>
             {editingDetails ? (
-              <form
-                className='flex-1 max-w-xl flex flex-col gap-3'
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!params.id || !teamName.trim()) return;
-                  doUpdateDetails.mutate({
-                    teamId: params.id,
-                    name: teamName.trim(),
-                    description: teamDescription.trim(),
-                    countryCodes: isAdmin ? teamCountryCodes : undefined,
-                  });
-                }}
-              >
-                <label className='flex flex-col gap-1 text-sm'>
-                  Team name
-                  <input
-                    value={teamName}
-                    onChange={(event) => setTeamName(event.target.value)}
-                    className='px-3 py-2 rounded border border-slate-300 bg-white dark:bg-gray-900'
-                  />
+              <form className='team-edit-form' onSubmit={(event) => {
+                event.preventDefault();
+                if (!params.id || !teamName.trim() || doUpdateDetails.isLoading) return;
+                doUpdateDetails.mutate({ teamId: params.id, name: teamName.trim(), description: teamDescription.trim(),
+                  countryCodes: isAdmin ? teamCountryCodes : undefined });
+              }}>
+                <label className='team-field'>Team name
+                  <input className='team-input' value={teamName} required autoFocus
+                    onChange={(event) => setTeamName(event.target.value)} disabled={doUpdateDetails.isLoading} />
                 </label>
-                <label className='flex flex-col gap-1 text-sm'>
-                  Description
-                  <textarea
-                    value={teamDescription}
-                    onChange={(event) => setTeamDescription(event.target.value)}
-                    className='px-3 py-2 rounded border border-slate-300 bg-white dark:bg-gray-900'
-                    rows={3}
-                  />
+                <label className='team-field'>Description
+                  <textarea className='team-input' value={teamDescription} rows={3}
+                    onChange={(event) => setTeamDescription(event.target.value)} disabled={doUpdateDetails.isLoading} />
                 </label>
-                {isAdmin && (
-                  <CountryMultiSelect
-                    value={teamCountryCodes}
-                    onChange={setTeamCountryCodes}
-                  />
-                )}
-                <div className='flex gap-2'>
-                  <AggieButton
-                    type='button'
-                    variant='secondary'
-                    disabled={doUpdateDetails.isLoading}
-                    onClick={() => setEditingDetails(false)}
-                  >
-                    Cancel
-                  </AggieButton>
-                  <AggieButton
-                    type='submit'
-                    variant='primary'
-                    disabled={!teamName.trim() || doUpdateDetails.isLoading}
-                    loading={doUpdateDetails.isLoading}
-                  >
-                    Save
-                  </AggieButton>
+                {isAdmin && <CountryMultiSelect value={teamCountryCodes} onChange={setTeamCountryCodes} />}
+                <div className='team-form-actions'>
+                  <AggieButton type='button' override className='team-button team-button-danger'
+                    disabled={doUpdateDetails.isLoading} onClick={() => setEditingDetails(false)}>Cancel</AggieButton>
+                  <AggieButton type='submit' override className='team-button team-button-primary'
+                    disabled={!teamName.trim() || doUpdateDetails.isLoading} loading={doUpdateDetails.isLoading}>Save</AggieButton>
                 </div>
               </form>
-            ) : (
-              <div>
-                <h2 className='text-3xl font-medium'>{data?.team.name || "Team"}</h2>
-                <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                  {data?.team.description || "No description"}
-                </p>
-                <div className='flex flex-wrap items-center gap-1 mt-2 text-sm'>
-                  <span className='text-slate-600 dark:text-gray-300'>Countries:</span>
-                  {data?.team.countryCodes?.length ? (
-                    data.team.countryCodes.map((code) => (
-                      <span
-                        key={code}
-                        className='px-2 py-0.5 rounded bg-slate-100 dark:bg-gray-700 border border-slate-300'
-                      >
-                        {getCountryLabel(code)}
-                      </span>
-                    ))
-                  ) : (
-                    <span className='text-slate-600 dark:text-gray-300'>None assigned</span>
-                  )}
+            ) : <>
+              <div className='team-summary-top'>
+                <h2>{data?.team.name || "Team"}</h2>
+                <div className='team-summary-actions'>
+                  <span className='team-status'>
+                    {data?.team.active === false ? "Inactive" : "Active"}
+                    {isAdmin && <AggieSwitch checked={data?.team.active !== false} disabled={!data || doUpdateStatus.isLoading}
+                      label='Change team status' onChange={() => {
+                        if (params.id && data) doUpdateStatus.mutate({ teamId: params.id, active: data.team.active === false });
+                      }} />}
+                  </span>
+                  <AggieButton type='button' override className='team-button team-button-blue'
+                    onClick={startEditingDetails}>Edit details</AggieButton>
                 </div>
               </div>
-            )}
-            <div className='flex items-center gap-2'>
-              {!editingDetails && (
-                <AggieButton
-                  type='button'
-                  variant='secondary'
-                  padding='px-3 py-1'
-                  onClick={startEditingDetails}
-                >
-                  Edit details
-                </AggieButton>
-              )}
-              {isAdmin ? (
-                <div className='flex items-center gap-2 text-sm px-2 py-1 bg-slate-100 dark:bg-gray-700 rounded border border-slate-300'>
-                  <span>{data?.team.active === false ? "Inactive" : "Active"}</span>
-                  <AggieSwitch
-                    checked={data?.team.active !== false}
-                    disabled={!data || doUpdateStatus.isLoading}
-                    label='Change team status'
-                    onChange={() => {
-                      if (!params.id || !data) return;
-                      doUpdateStatus.mutate({
-                        teamId: params.id,
-                        active: data.team.active === false,
-                      });
-                    }}
-                  />
-                </div>
-              ) : (
-                <span className='text-sm px-2 py-1 bg-slate-100 dark:bg-gray-700 rounded border border-slate-300'>
-                  {data?.team.active === false ? "Inactive" : "Active"}
-                </span>
-              )}
-            </div>
+              <p className='team-description'>{data?.team.description || "No description"}</p>
+              <div className='team-countries'>
+                <span>Countries:</span>
+                {data?.team.countryCodes?.length ? data.team.countryCodes.map((code) => (
+                  <span key={code} className='team-chip'>{getCountryLabel(code)}</span>
+                )) : <span className='team-muted'>None assigned</span>}
+              </div>
+            </>}
           </div>
 
-          <div aria-live='polite'>
-            {actionError && (
-              <p className='mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800'>
-                {actionError}
-              </p>
-            )}
-            {isSaving && !actionError && (
-              <p className='mt-3 text-sm text-slate-600 dark:text-gray-300'>
-                Saving changes...
-              </p>
-            )}
+          {actionError && <p role='alert' className='team-feedback team-feedback-error'>{actionError}</p>}
+          <span className='sr-only' role='status'>{isSaving && !actionError ? "Saving changes..." : ""}</span>
+
+          <div className='team-counts' aria-label='Team statistics'>
+            {[["Members", members.length], ["Team Leads", teamLeads.length], ["Monitors", monitors.length], ["Viewers", viewers.length]]
+              .map(([label, count]) => <div key={label} className='team-card team-count'><p>{label}</p><strong>{count}</strong></div>)}
           </div>
 
-          <div className='flex gap-2 mt-5 border-b border-slate-300'>
-            <button
-              type='button'
-              className={`px-3 py-2 text-sm font-medium border-b-2 ${
-                activeTab === "overview"
-                  ? "border-lime-700 text-lime-800"
-                  : "border-transparent text-slate-600"
-              }`}
-              onClick={() => setTab("overview")}
-            >
-              Overview
-            </button>
-            <button
-              type='button'
-              className={`px-3 py-2 text-sm font-medium border-b-2 ${
-                activeTab === "members"
-                  ? "border-lime-700 text-lime-800"
-                  : "border-transparent text-slate-600"
-              }`}
-              onClick={() => setTab("members")}
-            >
-              Members &amp; Access
-            </button>
-            <button
-              type='button'
-              className={`px-3 py-2 text-sm font-medium border-b-2 ${
-                activeTab === "advanced"
-                  ? "border-lime-700 text-lime-800"
-                  : "border-transparent text-slate-600"
-              }`}
-              onClick={() => setTab("advanced")}
-            >
-              Advanced
-            </button>
-          </div>
-        </div>
-
-        {activeTab === "overview" ? (
-          <div className='grid gap-4 mt-4'>
-            <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
-              {[
-                ["Members", members.length],
-                ["Team Leads", teamLeads.length],
-                ["Monitors", monitors.length],
-                ["Viewers", viewers.length],
-              ].map(([label, count]) => (
-                <div
-                  key={label}
-                  className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-4'
-                >
-                  <p className='text-sm text-slate-600 dark:text-gray-300'>{label}</p>
-                  <p className='text-3xl font-medium mt-1'>{count}</p>
-                </div>
+          <section className='team-card' aria-labelledby='team-members-heading'>
+            <h3 id='team-members-heading'>Team members</h3>
+            <div className='team-roles'>
+              {(Object.keys(roleLabels) as TeamRole[]).map((role) => (
+                <span key={role}><strong>{roleLabels[role]}:</strong> {roleAccess[role]}</span>
               ))}
             </div>
-
-            <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-4'>
-              <h3 className='text-xl font-medium'>Team access</h3>
-              <div className='grid md:grid-cols-3 gap-3 mt-3'>
-                {(Object.keys(roleLabels) as TeamRole[]).map((role) => (
-                  <div key={role} className='rounded border border-slate-300 p-3'>
-                    <p className='font-medium'>{roleLabels[role]}</p>
-                    <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                      {roleAccess[role]}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <AggieButton
-                type='button'
-                variant='secondary'
-                className='mt-4'
-                onClick={() => setTab("members")}
-              >
-                Manage members
-              </AggieButton>
-            </div>
-          </div>
-        ) : activeTab === "members" ? (
-          <div className='grid gap-4 mt-4'>
-            <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-4'>
-              <div className='flex justify-between items-center gap-3 mb-3'>
-                <div>
-                  <h3 className='text-xl font-medium'>Add team member</h3>
-                  <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                    Add an existing account or create a new one. Permission exceptions are available under Advanced.
-                  </p>
-                </div>
-                <AggieButton
-                  type='button'
-                  variant='secondary'
-                  className='px-3 py-2 text-sm'
-                  disabled={data?.team.active === false}
-                  onClick={() => setCreateUserOpen(true)}
-                >
-                  Create new member
-                </AggieButton>
-              </div>
-
-              <div className='grid grid-cols-1 md:grid-cols-[1fr_180px_120px] gap-2 items-end'>
-                <div className='flex flex-col gap-1 text-sm'>
-                  <label htmlFor='team-member-search' className='font-medium'>User</label>
-                  <div className='relative'>
-                    <input
-                      id='team-member-search'
-                      type='search'
-                      className='px-3 py-2 rounded border border-slate-300 dark:bg-gray-700 w-full'
-                      value={memberSearch}
-                      placeholder='Search by name or username'
-                      disabled={data?.team.active === false}
-                      onChange={(event) => {
-                        setMemberSearch(event.target.value);
-                        setSelectedUserId("");
-                      }}
-                    />
-
-                    {!selectedUserId && trimmedMemberSearch.length >= 2 && (
-                      <div className='absolute z-10 mt-1 w-full max-h-64 overflow-y-auto rounded border border-slate-300 bg-white dark:bg-gray-800 shadow-lg'>
-                        {searchIsPending || isSearchingMembers ? (
-                          <p className='px-3 py-2 text-slate-600 dark:text-gray-300'>
-                            Searching...
-                          </p>
-                        ) : memberSearchFailed ? (
-                          <p className='px-3 py-2 text-red-700'>Search failed. Try again.</p>
-                        ) : selectableUsers.length > 0 ? (
-                          selectableUsers.map((user) => (
-                            <button
-                              key={user._id}
-                              type='button'
-                              className='block w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-gray-700'
-                              onClick={() => {
-                                setSelectedUserId(user._id);
-                                setMemberSearch(user.displayName || user.username);
-                              }}
-                            >
-                              <span className='font-medium'>
-                                {user.displayName || user.username}
-                              </span>
-                              {user.displayName && (
-                                <span className='ml-2 text-slate-600 dark:text-gray-300'>
-                                  {user.username}
-                                </span>
-                              )}
-                              {user.role === "admin" && (
-                                <span className='ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700 dark:bg-gray-700 dark:text-gray-200'>
-                                  Global admin
-                                </span>
-                              )}
-                            </button>
-                          ))
-                        ) : (
-                          <p className='px-3 py-2 text-slate-600 dark:text-gray-300'>
-                            No available users found
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <label className='flex flex-col gap-1 text-sm'>
-                  <span className='font-medium'>Role on this team</span>
-                  {selectedUserIsAdmin ? (
-                    <span className='px-3 py-2 rounded border border-slate-300 bg-slate-100 text-slate-700 dark:bg-gray-700 dark:text-gray-200'>
-                      Global Admin
-                    </span>
-                  ) : (
-                    <select
-                      className='px-3 py-2 rounded border border-slate-300 dark:bg-gray-700'
-                      value={selectedRole}
-                      disabled={data?.team.active === false || doAddMember.isLoading}
-                      onChange={(event) => setSelectedRole(event.target.value as TeamRole)}
-                    >
-                      <option value='viewer'>Viewer</option>
-                      <option value='monitor'>Monitor</option>
-                      {isAdmin && <option value='team_lead'>Team Lead</option>}
-                    </select>
-                  )}
-                </label>
-
-                <button
-                  type='button'
-                  className='px-3 py-2 rounded bg-lime-700 text-white disabled:opacity-50'
-                  disabled={
-                    !params.id ||
-                    !selectedUserId ||
-                    doAddMember.isLoading ||
-                    data?.team.active === false
-                  }
-                  onClick={() => {
-                    if (!params.id || !selectedUserId) return;
-                    doAddMember.mutate({
-                      teamId: params.id,
-                      userId: selectedUserId,
-                      role: selectedUserIsAdmin ? "viewer" : selectedRole,
-                    });
-                  }}
-                >
-                  {doAddMember.isLoading ? "Adding..." : "Add"}
-                </button>
-              </div>
-              {selectedUserId && (
-                <p className='text-xs text-slate-600 dark:text-gray-300 mt-2'>
-                  Selected: {memberSearch}
-                </p>
-              )}
-              {data?.team.active === false && (
-                <p className='text-sm text-slate-600 dark:text-gray-300 mt-3'>
-                  Reactivate this team before adding new members.
-                </p>
-              )}
-            </div>
-
-            <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 overflow-x-auto'>
-              <div className='grid min-w-[850px] grid-cols-[minmax(180px,1.4fr)_130px_180px_minmax(180px,1fr)_80px] gap-3 px-4 py-3 text-sm font-medium border-b border-slate-300'>
-                <p>Member</p>
-                <p>Account role</p>
-                <p>Role on this team</p>
-                <p>Team access</p>
-                <span />
-              </div>
-
-              {members.length > 0 ? (
-                members.map((member) => {
+            <div className='team-table-scroll' role='region' aria-label='Team members' tabIndex={0}>
+              <table className='team-table team-members-table'>
+                <thead><tr>
+                  <th scope='col'>Member</th><th scope='col'>Account role</th><th scope='col'>Role on this team</th>
+                  <th scope='col'>Team access</th><th scope='col'><span className='sr-only'>Actions</span></th>
+                </tr></thead>
+                <tbody>{members.length ? members.map((member) => {
                   const savedRole = getTeamRole(member);
                   const displayedRole = pendingRoles[member._id] || savedRole;
                   const memberIsAdmin = member.accountRole === "admin";
                   const canEditRole = !memberIsAdmin && (isAdmin || savedRole !== "team_lead");
                   const canRemove = isAdmin || (!memberIsAdmin && savedRole !== "team_lead");
+                  const memberName = member.displayName || member.username;
+                  return <tr key={member._id}>
+                    <td><p className='team-member-name'>{memberName}</p><p className='team-muted'>{member.email}</p></td>
+                    <td><span className='team-chip'>{(member.accountRole || member.role).replace(/_/g, " ")}</span></td>
+                    <td>{memberIsAdmin ? "Global Admin" : canEditRole ? (
+                      <select className='team-input' aria-label={`Role for ${memberName}`} value={displayedRole}
+                        disabled={!params.id || doUpdateRole.isLoading} onChange={(event) => {
+                          if (params.id) doUpdateRole.mutate({ teamId: params.id, userId: member._id, role: event.target.value });
+                        }}>
+                        <option value='viewer'>Viewer</option><option value='monitor'>Monitor</option>
+                        {isAdmin && <option value='team_lead'>Team Lead</option>}
+                      </select>
+                    ) : roleLabels[savedRole]}</td>
+                    <td>{memberIsAdmin ? "Has access to all teams" : roleAccess[displayedRole]}</td>
+                    <td>{canRemove && <AggieButton type='button' override className='team-button team-button-danger team-button-icon'
+                      icon={faTrashCan} aria-label={`Remove ${memberName} from team`} title={`Remove ${memberName}`}
+                      disabled={removingUserId === member._id} onClick={() => {
+                        if (params.id) doRemoveMember.mutate({ teamId: params.id, userId: member._id });
+                      }} />}</td>
+                  </tr>;
+                }) : <tr><td colSpan={5} className='team-empty'>No members are assigned to this team.</td></tr>}</tbody>
+              </table>
+            </div>
+          </section>
 
-                  return (
-                    <article
-                      key={member._id}
-                      className='grid min-w-[850px] grid-cols-[minmax(180px,1.4fr)_130px_180px_minmax(180px,1fr)_80px] gap-3 px-4 py-3 items-center border-b border-slate-200 last:border-b-0'
-                    >
-                      <div>
-                        <p className='font-medium'>{member.displayName || member.username}</p>
-                        <p className='text-xs text-slate-600 dark:text-gray-300 mt-1'>
-                          {member.email}
-                        </p>
-                      </div>
-                      <p className='text-sm capitalize'>{member.accountRole || member.role}</p>
-                      {memberIsAdmin ? (
-                        <p className='text-sm'>Global Admin</p>
-                      ) : canEditRole ? (
-                        <select
-                          className='px-2 py-1 rounded border border-slate-300 dark:bg-gray-700 text-sm'
-                          value={displayedRole}
-                          disabled={!params.id || doUpdateRole.isLoading}
-                          onChange={(event) => {
-                            if (!params.id) return;
-                            doUpdateRole.mutate({
-                              teamId: params.id,
-                              userId: member._id,
-                              role: event.target.value,
-                            });
-                          }}
-                        >
-                          <option value='viewer'>Viewer</option>
-                          <option value='monitor'>Monitor</option>
-                          {isAdmin && <option value='team_lead'>Team Lead</option>}
-                        </select>
-                      ) : (
-                        <p className='text-sm'>{roleLabels[savedRole]}</p>
-                      )}
-                      <p className='text-sm text-slate-600 dark:text-gray-300'>
-                        {memberIsAdmin ? "Has access to all teams" : roleAccess[displayedRole]}
-                      </p>
-                      {canRemove ? (
-                        <button
-                          type='button'
-                          className='text-sm text-red-700 hover:underline disabled:opacity-50'
-                          disabled={removingUserId === member._id}
-                          onClick={() => {
-                            if (!params.id) return;
-                            doRemoveMember.mutate({ teamId: params.id, userId: member._id });
-                          }}
-                        >
-                          Remove
+          <section className='team-card' aria-labelledby='add-member-heading'>
+            <div className='team-add-header'>
+              <div><h3 id='add-member-heading'>Add a team member</h3>
+                <p className='team-muted'>Add an existing account or create a new one. Permission exceptions are available under Member permission exceptions.</p>
+              </div>
+              <AggieButton type='button' override className='team-button team-button-primary'
+                disabled={data?.team.active === false} onClick={() => setCreateUserOpen(true)}>Create new Aggie member</AggieButton>
+            </div>
+            <form className='team-add-form' onSubmit={(event) => {
+              event.preventDefault();
+              if (!params.id || !selectedUserId || doAddMember.isLoading || data?.team.active === false) return;
+              doAddMember.mutate({ teamId: params.id, userId: selectedUserId, role: selectedUserIsAdmin ? "viewer" : selectedRole });
+            }}>
+              <div className='team-field'>
+                <label htmlFor='team-member-search'>User</label>
+                <div className='team-candidate-anchor'>
+                  <input id='team-member-search' type='search' className='team-input' value={memberSearch}
+                    placeholder='Search by name or username' disabled={data?.team.active === false || doAddMember.isLoading}
+                    onChange={(event) => { setMemberSearch(event.target.value); setSelectedUserId(""); }} />
+                  {!selectedUserId && trimmedMemberSearch.length >= 2 && <div className='team-candidates'>
+                    {searchIsPending || isSearchingMembers ? <p>Searching...</p> : memberSearchFailed ? <p>Search failed. Try again.</p>
+                      : selectableUsers.length ? selectableUsers.map((user) => (
+                        <button key={user._id} type='button' onClick={() => {
+                          setSelectedUserId(user._id); setMemberSearch(user.displayName || user.username);
+                        }}>
+                          <strong>{user.displayName || user.username}</strong>
+                          {user.displayName && <span className='team-muted'> {user.username}</span>}
+                          {user.role === "admin" && <span className='team-muted'> (Global admin)</span>}
                         </button>
-                      ) : (
-                        <span />
-                      )}
-                    </article>
-                  );
-                })
-              ) : (
-                <div className='px-4 py-6 text-sm text-slate-600 dark:text-gray-300'>
-                  No members are assigned to this team.
+                      )) : <p>No available users found</p>}
+                  </div>}
                 </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className='grid gap-4 mt-4'>
-            <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-4'>
-              <h3 className='text-xl font-medium'>Team-wide limits</h3>
-              <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                These limits apply to everyone on the team, even when a member has a broader role.
-              </p>
-
-              <div className='grid md:grid-cols-2 gap-3 mt-4'>
-                {teamPermissions
-                  .filter((permission) => permission.key !== "view data")
-                  .map((permission) => {
-                    const blocked = deniedTeamPermissions.includes(permission.key);
-
-                    return (
-                      <div
-                        key={permission.key}
-                        className='flex items-start justify-between gap-4 rounded border border-slate-300 p-3'
-                      >
-                        <span>
-                          <span className='font-medium'>{permission.label}</span>
-                          <span className='block text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                            {permission.description}
-                          </span>
-                        </span>
-                        <span className='flex items-center gap-2 shrink-0 text-sm'>
-                          <span>{blocked ? "Blocked" : "Allowed"}</span>
-                          <AggieSwitch
-                            checked={!blocked}
-                            disabled={!isAdmin || !params.id || doUpdateTeamLimits.isLoading}
-                            label={`Allow ${permission.label.toLowerCase()}`}
-                            onChange={() => {
-                              if (!params.id) return;
-                              const deny = blocked
-                                ? deniedTeamPermissions.filter((item) => item !== permission.key)
-                                : [...deniedTeamPermissions, permission.key];
-                              doUpdateTeamLimits.mutate({ teamId: params.id, deny });
-                            }}
-                          />
-                        </span>
-                      </div>
-                    );
-                  })}
               </div>
+              <label className='team-field'>Role on this team
+                {selectedUserIsAdmin ? <span className='team-input'>Global Admin</span> : (
+                  <select className='team-input' aria-label='Role on this team' value={selectedRole} disabled={data?.team.active === false || doAddMember.isLoading}
+                    onChange={(event) => setSelectedRole(event.target.value as TeamRole)}>
+                    <option value='viewer'>Viewer</option><option value='monitor'>Monitor</option>
+                    {isAdmin && <option value='team_lead'>Team Lead</option>}
+                  </select>
+                )}
+              </label>
+              <AggieButton type='submit' override className='team-button team-button-blue' icon={faPlus}
+                disabled={!params.id || !selectedUserId || doAddMember.isLoading || data?.team.active === false}
+                loading={doAddMember.isLoading}>Add</AggieButton>
+            </form>
+            {data?.team.active === false && <p className='team-feedback team-muted'>Reactivate this team before adding new members.</p>}
+          </section>
 
-              {!isAdmin && (
-                <p className='text-sm text-slate-600 dark:text-gray-300 mt-3'>
-                  Only an administrator can change limits for the whole team.
-                </p>
-              )}
+          <section className='team-card team-limits' aria-labelledby='team-limits-heading'>
+            <h3 id='team-limits-heading'>Team-wide limits</h3>
+            <p className='team-muted'>These limits apply to everyone on the team, even when a member has a broader role.</p>
+            <div className='team-limit-grid'>
+              {teamPermissions.filter((permission) => permission.key !== "view data").map((permission) => {
+                const blocked = deniedTeamPermissions.includes(permission.key);
+                return <div key={permission.key} className={`team-limit${blocked ? " team-limit-blocked" : ""}`}>
+                  <div className='team-limit-header'><strong>{permission.label}</strong>
+                    <span className='team-status'>{blocked ? "Blocked" : "Allowed"}
+                      <AggieSwitch checked={!blocked} disabled={!isAdmin || !params.id || doUpdateTeamLimits.isLoading}
+                        label={`Allow ${permission.label.toLowerCase()}`} onChange={() => {
+                          if (!params.id) return;
+                          const deny = blocked ? deniedTeamPermissions.filter((item) => item !== permission.key) : [...deniedTeamPermissions, permission.key];
+                          doUpdateTeamLimits.mutate({ teamId: params.id, deny });
+                        }} />
+                    </span>
+                  </div><p>{permission.description}</p>
+                </div>;
+              })}
             </div>
+            {!isAdmin && <p className='team-muted'>Only an administrator can change limits for the whole team.</p>}
+          </section>
 
-            <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 overflow-hidden'>
-              <div className='p-4 border-b border-slate-300'>
-                <h3 className='text-xl font-medium'>Member permission exceptions</h3>
-                <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                  Use the team role by default, or make an exception for one member on this team.
-                </p>
-              </div>
-
-              {permissionMembers.length > 0 ? (
-                permissionMembers.map((member) => {
+          <section className='team-card team-exceptions' aria-labelledby='permission-exceptions-heading'>
+            <h3 id='permission-exceptions-heading'>Member permission exceptions</h3>
+            <p className='team-muted'>Global administrators have access to all teams. Team permission exceptions do not apply to these accounts.</p>
+            <p className='team-override-note'>*Custom override</p>
+            <div className='team-table-scroll' role='region' aria-label='Member permission exceptions' tabIndex={0}>
+              <table className='team-table team-permissions-table'>
+                <thead><tr><th scope='col'>Member</th>{teamPermissions.map((permission) => <th key={permission.key} scope='col'>{permission.label}</th>)}</tr></thead>
+                <tbody>{permissionMembers.length ? permissionMembers.map((member) => {
                   const savedRole = getTeamRole(member);
                   const canEditPermissions = isAdmin || savedRole !== "team_lead";
-
-                  return (
-                    <article
-                      key={member._id}
-                      className='grid gap-4 p-4 lg:grid-cols-[180px_minmax(0,1fr)] border-b border-slate-200 last:border-b-0'
-                    >
-                      <div>
-                        <p className='font-medium'>{member.displayName || member.username}</p>
-                        <p className='text-xs text-slate-600 dark:text-gray-300 mt-1'>
-                          {roleLabels[savedRole]}
-                        </p>
-                      </div>
-
-                      <div className='grid gap-3 sm:grid-cols-3'>
-                        {teamPermissions.map((permission) => {
-                          const choice = getPermissionChoice(member, permission.key);
-                          const blockedByTeam = deniedTeamPermissions.includes(permission.key);
-                          const allowed = member.teamPermissions?.includes(permission.key) === true;
-                          const pendingKey = `${member._id}:${permission.key}`;
-
-                          return (
-                            <label key={permission.key} className='flex flex-col gap-1 text-sm min-w-0'>
-                              <span className='font-medium'>{permission.label}</span>
-                              <select
-                                className='px-2 py-1 rounded border border-slate-300 dark:bg-gray-700 w-full min-w-0'
-                                value={choice}
-                                disabled={
-                                  !canEditPermissions ||
-                                  pendingPermission === pendingKey ||
-                                  blockedByTeam
-                                }
-                                onChange={(event) => {
-                                  doUpdateMemberPermissions.mutate({
-                                    member,
-                                    permission: permission.key,
-                                    choice: event.target.value as PermissionChoice,
-                                  });
-                                }}
-                              >
-                                <option value='default'>Use team role</option>
-                                <option value='allow'>Allow</option>
-                                <option value='deny'>Deny</option>
-                              </select>
-                              <span
-                                className={`w-fit rounded-full px-2 py-0.5 text-xs ${
-                                  blockedByTeam || !allowed
-                                    ? "bg-slate-200 text-slate-700 dark:bg-gray-700 dark:text-gray-200"
-                                    : "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
-                                }`}
-                              >
-                                {pendingPermission === pendingKey
-                                  ? "Saving..."
-                                  : blockedByTeam
-                                    ? "Blocked for team"
-                                    : allowed
-                                      ? "Allowed"
-                                      : "Not allowed"}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </article>
-                  );
-                })
-              ) : (
-                <div className='px-4 py-6 text-sm text-slate-600 dark:text-gray-300'>
-                  No members use team permission exceptions.
-                </div>
-              )}
+                  const memberName = member.displayName || member.username;
+                  return <tr key={member._id}>
+                    <td><p className='team-member-name'>{memberName}</p><p>{roleLabels[savedRole]}</p></td>
+                    {teamPermissions.map((permission) => {
+                      const choice = getPermissionChoice(member, permission.key);
+                      const blockedByTeam = deniedTeamPermissions.includes(permission.key);
+                      const allowed = !blockedByTeam && member.teamPermissions?.includes(permission.key) === true;
+                      const pendingKey = `${member._id}:${permission.key}`;
+                      return <td key={permission.key}><label>
+                        <span className='sr-only'>{permission.label} for {memberName}</span>
+                        <select className='team-input' aria-label={`${permission.label} for ${memberName}`} value={choice}
+                          disabled={!canEditPermissions || doUpdateMemberPermissions.isLoading || blockedByTeam}
+                          onChange={(event) => doUpdateMemberPermissions.mutate({ member, permission: permission.key, choice: event.target.value as PermissionChoice })}>
+                          <option value='default'>Use team role</option><option value='allow'>Always allow</option><option value='deny'>Never allow</option>
+                        </select>
+                        <span className={`team-permission-result${allowed ? " team-permission-allowed" : ""}`}>
+                          {choice !== "default" && "*"}{pendingPermission === pendingKey ? "Saving..." : blockedByTeam ? "Blocked for team" : allowed ? "Allowed" : "Not allowed"}
+                        </span>
+                      </label></td>;
+                    })}
+                  </tr>;
+                }) : <tr><td colSpan={4} className='team-empty'>No members use team permission exceptions.</td></tr>}</tbody>
+              </table>
             </div>
-
-            {adminMembers.length > 0 && (
-              <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 overflow-hidden'>
-                <div className='p-4 border-b border-slate-300'>
-                  <h3 className='text-xl font-medium'>Global administrators</h3>
-                  <p className='text-sm text-slate-600 dark:text-gray-300 mt-1'>
-                    Global administrators have access to all teams. Team permission exceptions do not apply to these accounts.
-                  </p>
-                </div>
-                <div className='divide-y divide-slate-200'>
-                  {adminMembers.map((member) => (
-                    <div key={member._id} className='flex items-center justify-between gap-4 px-4 py-4'>
-                      <div>
-                        <p className='font-medium'>{member.displayName || member.username}</p>
-                        <p className='text-xs text-slate-600 dark:text-gray-300 mt-1'>
-                          {member.email}
-                        </p>
-                      </div>
-                      <span className='shrink-0 rounded bg-slate-200 px-2 py-1 text-sm text-slate-700 dark:bg-gray-700 dark:text-gray-200'>
-                        Global Admin
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+          </section>
+        </div>
       </PlaceholderDiv>
-
-      <AggieDialog
-        isOpen={createUserOpen}
-        onClose={() => setCreateUserOpen(false)}
-        className='px-3 py-4 w-full max-w-lg'
-        data={{ title: `Create member for ${data?.team.name || "team"}` }}
-      >
-        <CreateEditUserForm
-          onClose={() => {
-            setCreateUserOpen(false);
-            queryClient.invalidateQueries(["teams", params.id]);
-            queryClient.invalidateQueries(["users", "member-candidates"]);
-          }}
-          currentUserRole={session?.role}
-          scopedTeamLead={isScopedTeamLead}
-          creationTeamIds={params.id ? [params.id] : []}
-        />
+      <AggieDialog isOpen={createUserOpen} onClose={() => setCreateUserOpen(false)} className='px-3 py-4 w-full max-w-lg'
+        data={{ title: `Create member for ${data?.team.name || "team"}` }}>
+        <CreateEditUserForm onClose={() => {
+          setCreateUserOpen(false);
+          queryClient.invalidateQueries(["teams", params.id]);
+          queryClient.invalidateQueries(["users", "member-candidates"]);
+        }} currentUserRole={session?.role} scopedTeamLead={isScopedTeamLead} creationTeamIds={params.id ? [params.id] : []} />
       </AggieDialog>
     </section>
   );
