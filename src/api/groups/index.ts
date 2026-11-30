@@ -31,7 +31,8 @@ export const getGroups = async (
   }
 };
 
-// Every published incident (includes "Shared with Networks"), open and closed.
+// Every published, non-restricted incident (includes "Shared with Networks"),
+// open and closed. Restricted incidents are excluded for every user.
 // /api/group pages at 100, so keep fetching until we have the full total.
 export const getPublishedGroups = async () => {
   const results: Group[] = [];
@@ -39,6 +40,7 @@ export const getPublishedGroups = async () => {
     const params = new URLSearchParams({
       stages: "published",
       closed: "all",
+      excludeRestricted: "true",
       sortBy: "descStartDate",
       page: String(page),
     });

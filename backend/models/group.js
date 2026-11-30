@@ -368,6 +368,14 @@ Group.queryGroups = function (query, page, options, callback) {
   }
   delete filter.stages;
 
+  // Opt-in: drop team-restricted incidents for everyone, admins included. Used by
+  // views meant to be shared broadly (e.g. the published timeline), where the
+  // per-user access filter alone would still let admins and team members see them.
+  if (query.excludeRestricted === 'true') {
+    filter.$and = (filter.$and || []).concat([{ 'accessPolicy.mode': { $ne: 'restricted' } }]);
+  }
+  delete filter.excludeRestricted;
+
   const statusExpression = {
     $switch: {
       branches: [
