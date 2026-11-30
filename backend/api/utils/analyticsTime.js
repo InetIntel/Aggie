@@ -6,6 +6,7 @@ const RANGE_PRESETS = Object.freeze({
   LAST_24H: 'last24h',
   LAST_3D: 'last3d',
   LAST_7D: 'last7d',
+  LAST_15D: 'last15d',
   LAST_30D: 'last30d',
   // Caller-supplied `from`/`to`; its valid buckets depend on the span (see below).
   CUSTOM: 'custom',
@@ -45,6 +46,11 @@ const VALID_BUCKETS_BY_RANGE = Object.freeze({
     BUCKET_PRESETS.SIX_HOURS,
     BUCKET_PRESETS.TWENTY_FOUR_HOURS,
   ],
+  // Like a custom range over a week: 6h is the finest, keeping 15 days at ~60 points.
+  [RANGE_PRESETS.LAST_15D]: [
+    BUCKET_PRESETS.SIX_HOURS,
+    BUCKET_PRESETS.TWENTY_FOUR_HOURS,
+  ],
   // Like a custom range over a week: 6h is the finest, keeping 30 days at ~120 points.
   [RANGE_PRESETS.LAST_30D]: [
     BUCKET_PRESETS.SIX_HOURS,
@@ -57,6 +63,7 @@ const ROLLING_RANGE_DAYS = Object.freeze({
   [RANGE_PRESETS.LAST_24H]: 1,
   [RANGE_PRESETS.LAST_3D]: 3,
   [RANGE_PRESETS.LAST_7D]: 7,
+  [RANGE_PRESETS.LAST_15D]: 15,
   [RANGE_PRESETS.LAST_30D]: 30,
 });
 
