@@ -118,7 +118,7 @@ test("team leads cannot change team limits or another team lead's KPI exceptions
   data.members.push({ _id: "lead", username: "Team lead", email: "lead@example.com", role: "monitor",
     accountRole: "monitor", teamRole: "team_lead", isTeamLead: true });
   await render({ ...admin, _id: "lead", role: "monitor", isTeamLead: true });
-  expect(Array.from(container.querySelectorAll<HTMLButtonElement>(".team-limits [role='switch']"))
+  expect(Array.from(container.querySelectorAll<HTMLButtonElement>("section[aria-labelledby='team-limits-heading'] [role='switch']"))
     .every((button) => button.disabled)).toBe(true);
   expect(select("View team KPIs for Team lead").disabled).toBe(true);
   expect(select("Export team KPIs for Team lead").disabled).toBe(true);
