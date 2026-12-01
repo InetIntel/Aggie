@@ -217,7 +217,7 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
 
       <div
         className={`relative overflow-hidden px-2 py-1 flex items-center justify-center ${
-          fillWidth ? "shrink-0" : "flex-1 min-h-[8rem]"
+          fillWidth ? "shrink-0" : "flex-1 min-h-[15rem]"
         }`}
       >
         {chart}
