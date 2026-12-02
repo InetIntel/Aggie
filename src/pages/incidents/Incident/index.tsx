@@ -74,6 +74,7 @@ import {
 } from "../../../api/reports";
 import { getSession } from "../../../api/session";
 import IncidentTagsDialog from "./IncidentTagsDialog";
+import IncidentReportAccessNotice from "../IncidentReportAccessNotice";
 
 const Incident = () => {
   const { id } = useParams();
@@ -169,6 +170,9 @@ const Incident = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isLoading: reportsIsLoading,
+    isError: reportsIsError,
+    error: reportsError,
   } = useInfiniteQuery({
     queryKey: reportsQueryKey,
     queryFn: ({ pageParam = 0 }) =>
@@ -192,6 +196,7 @@ const Incident = () => {
     if (!groupReportPages) return undefined;
     return {
       total: groupReportPages.pages[0]?.total || 0,
+      incidentReportCounts: groupReportPages.pages[0]?.incidentReportCounts,
       results: groupReportPages.pages.flatMap((page) => page?.results || []),
     };
   }, [groupReportPages]);
@@ -410,10 +415,12 @@ const Incident = () => {
             className='text-lg font-medium'
           >
             <FontAwesomeIcon icon={faFileLines} size='sm' />{" "}
-            {group?._reports?.length}{" "}
-            {group?._reports?.length === 1 ? "report" : "reports"} added
+            {groupReports?.incidentReportCounts?.total ?? group?._reports?.length}{" "}
+            {(groupReports?.incidentReportCounts?.total ?? group?._reports?.length) === 1 ? "report" : "reports"} added
           </PlaceholderDiv>
         </div>
+
+        <IncidentReportAccessNotice counts={groupReports?.incidentReportCounts} />
 
         <ReportFilters
           reportCount={groupReports && groupReports.total}
@@ -524,7 +531,11 @@ const Incident = () => {
           ref={scrollContainer}
           className='overflow-y-auto flex flex-col rounded-lg bg-slate-50 dark:bg-gray-900 border border-slate-300 '
         >
-          {groupReports && groupReports.total > 0 ? (
+          {reportsIsError ? (
+            <AxiosErrorCard error={reportsError} />
+          ) : reportsIsLoading ? (
+            <p role='status' className='py-8 text-center'>Loading reports...</p>
+          ) : groupReports && groupReports.total > 0 ? (
             <>
               {groupReports.results.map((report) => (
                 <div
@@ -561,7 +572,12 @@ const Incident = () => {
             </>
           ) : (
             <div className='grid place-items-center py-8 bg-white dark:bg-gray-800 rounded-lg'>
-              <p className='font-medium text-center px-3'>No Reports Found</p>
+              <p className='font-medium text-center px-3'>
+                {groupReports?.incidentReportCounts?.visible === 0 &&
+                groupReports.incidentReportCounts.restricted > 0
+                  ? "No accessible reports."
+                  : "No Reports Found"}
+              </p>
             </div>
           )}
         </div>
