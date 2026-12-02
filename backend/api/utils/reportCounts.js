@@ -5,6 +5,7 @@
 
 const Report = require('../../models/report');
 const ReportQuery = require('../../models/query/report-query');
+const { combineReportFilters } = require('./reportSourceAccess');
 
 // Whether a reports query should dedup overlapping reports by eventIdentifier.
 const shouldDedupByEventIdentifier = (entityLevel, groupId) => {
@@ -51,4 +52,16 @@ const countReports = (queryData, { hideDuplicateASNs, accessFilter } = {}) => {
   return Report.countDocuments(filter).exec();
 };
 
-module.exports = { shouldDedupByEventIdentifier, resolveUseDedup, countReports };
+// Count live incident membership, independently of search filters, dedup and
+// pagination. Only call after the requesting user's incident access is checked.
+const countIncidentReports = async (groupId, accessFilter) => {
+  const filter = { _group: groupId };
+  const totalPromise = Report.countDocuments(filter).exec();
+  const visiblePromise = accessFilter && Object.keys(accessFilter).length > 0
+    ? Report.countDocuments(combineReportFilters(filter, accessFilter)).exec()
+    : totalPromise;
+  const [total, visible] = await Promise.all([totalPromise, visiblePromise]);
+  return { total, visible, restricted: Math.max(0, total - visible) };
+};
+
+module.exports = { shouldDedupByEventIdentifier, resolveUseDedup, countReports, countIncidentReports };

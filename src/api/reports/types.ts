@@ -44,9 +44,16 @@ export interface GeneratedTagValue {
 }
 export type GeneratedTags = Record<string, string | boolean>;
 
+export interface IncidentReportCounts {
+  total: number;
+  visible: number;
+  restricted: number;
+}
+
 export interface Reports {
   total: number;
   results: Report[];
+  incidentReportCounts?: IncidentReportCounts;
 }
 
 export interface ReportQueryState {

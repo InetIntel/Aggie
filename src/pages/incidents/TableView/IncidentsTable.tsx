@@ -16,6 +16,8 @@ import { IncidentOverallStatus } from "../IncidentStatuses";
 import { CoverageBadge, coveragePercent } from "../IncidentCoverage";
 import ImpactedAsnTable from "../Incident/ImpactedAsnTable";
 import GroupReportListItem from "../Incident/GroupReportListItem";
+import IncidentReportAccessNotice from "../IncidentReportAccessNotice";
+import AxiosErrorCard from "../../../components/AxiosErrorCard";
 import AsnChips from "./AsnChips";
 import { formatDurationFromSeconds } from "../../../utils/format";
 import { useFormatters } from "../../../utils/useFormatters";
@@ -82,8 +84,8 @@ const AlertsCount = ({ count }: { count: number }) => (
 // DataTable's expandedContent, which only renders when a row is expanded, so the
 // per-incident fetch fires lazily on expand. Read-only here: select-mode props are
 // stubbed since report management lives on the detail page.
-const IncidentAlertsList = ({ groupId }: { groupId: string }) => {
-  const { data, isLoading } = useQuery(["groups", "reports", { groupId }], () =>
+export const IncidentAlertsList = ({ groupId }: { groupId: string }) => {
+  const { data, isLoading, isError, error } = useQuery(["groups", "reports", { groupId }], () =>
     getGroupReports({ groupId }),
   );
   if (isLoading)
@@ -92,23 +94,36 @@ const IncidentAlertsList = ({ groupId }: { groupId: string }) => {
         Loading reports…
       </span>
     );
+  if (isError) return <AxiosErrorCard error={error} />;
   const results = data?.results ?? [];
-  if (results.length === 0)
-    return (
-      <span className="text-slate-500 dark:text-gray-400">No reports.</span>
-    );
   return (
-    <div className="flex flex-col rounded-lg bg-slate-50 dark:bg-gray-900 border border-slate-300 dark:border-gray-600 divide-y divide-slate-200 dark:divide-gray-700">
-      {results.map((report) => (
-        <GroupReportListItem
-          key={report._id}
-          report={report}
-          isChecked={false}
-          isSelectMode={false}
-          onCheckChange={() => {}}
-          hideCheckbox
-        />
-      ))}
+    <div className="flex flex-col gap-2">
+      <IncidentReportAccessNotice counts={data?.incidentReportCounts} />
+      {results.length === 0 ? (
+        <span className="text-slate-500 dark:text-gray-400">
+          {data?.incidentReportCounts?.restricted
+            ? "No accessible reports."
+            : "No reports."}
+        </span>
+      ) : (
+        <div className="flex flex-col rounded-lg bg-slate-50 dark:bg-gray-900 border border-slate-300 dark:border-gray-600 divide-y divide-slate-200 dark:divide-gray-700">
+          {results.map((report) => (
+            <GroupReportListItem
+              key={report._id}
+              report={report}
+              isChecked={false}
+              isSelectMode={false}
+              onCheckChange={() => {}}
+              hideCheckbox
+            />
+          ))}
+        </div>
+      )}
+      {data && results.length > 0 && results.length < data.total && (
+        <Link to={`/incidents/${groupId}`} className="text-sm text-blue-700 dark:text-blue-300 underline">
+          Showing {results.length} of {data.total} available reports. View all reports
+        </Link>
+      )}
     </div>
   );
 };
