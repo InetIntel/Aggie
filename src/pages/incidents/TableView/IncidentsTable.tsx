@@ -84,7 +84,7 @@ const AlertsCount = ({ count }: { count: number }) => (
 // DataTable's expandedContent, which only renders when a row is expanded, so the
 // per-incident fetch fires lazily on expand. Read-only here: select-mode props are
 // stubbed since report management lives on the detail page.
-const IncidentAlertsList = ({ groupId }: { groupId: string }) => {
+export const IncidentAlertsList = ({ groupId }: { groupId: string }) => {
   const { data, isLoading, isError, error } = useQuery(["groups", "reports", { groupId }], () =>
     getGroupReports({ groupId }),
   );
