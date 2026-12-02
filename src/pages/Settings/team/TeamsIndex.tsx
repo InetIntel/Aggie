@@ -6,7 +6,10 @@ import { faMagnifyingGlass, faPlus, faTrashCan, faXmark } from "@fortawesome/fre
 import { createTeam, deleteTeam, getTeams } from "../../../api/teams";
 import AggieButton from "../../../components/AggieButton";
 import { getCountryLabel } from "../../../components/CountryMultiSelect";
-import "./teams.css";
+import {
+  teamButtonClass, teamButtonDanger, teamButtonPrimary, teamCardClass, teamEmptyClass, teamErrorClass, teamFieldClass,
+  teamInputClass, teamLinkClass, teamTableClass, teamTableWrapClass, teamTdClass, teamThClass,
+} from "./teamStyles";
 
 interface IProps { session?: { role?: string }; }
 
@@ -54,39 +57,47 @@ const TeamsIndex = ({ session }: IProps) => {
     doCreateTeam.mutate({ name: name.trim(), description: description.trim(), active: true });
   }
   return (
-    <section className='teams-ui' aria-labelledby='teams-heading'>
-      <div className='team-page-header'>
-        <h2 id='teams-heading'>Teams</h2>
-        {canCreateTeams && <AggieButton ref={createButton} override className='team-button team-button-primary'
+    <section className='mt-3 max-w-3xl pb-8 text-xs leading-snug' aria-labelledby='teams-heading'>
+      <div className='mb-2 flex items-start justify-between gap-4 sm:items-center'>
+        <h2 id='teams-heading' className='text-[26px] font-semibold leading-tight sm:text-3xl'>Teams</h2>
+        {canCreateTeams && <AggieButton ref={createButton} override className={`${teamButtonClass} ${teamButtonPrimary}`}
           icon={faPlus} disabled={creatingTeam} aria-expanded={creatingTeam} aria-controls='create-team-form'
           onClick={() => setCreatingTeam(true)}>Create new team</AggieButton>}
       </div>
-      <div className='team-search'>
+      <div className='mb-2 flex w-[348px] max-w-full overflow-hidden rounded-xl border border-slate-300 focus-within:border-aggie-secondary-500/70 focus-within:shadow-[0_0_6px_rgb(35_127_158/0.35)]'>
         <input type='search' value={teamSearch} onChange={(event) => setTeamSearch(event.target.value)}
-          placeholder='Search teams or countries' aria-label='Search teams or countries' className='team-input' />
-        <span className='team-search-icon' aria-hidden='true'><FontAwesomeIcon icon={faMagnifyingGlass} /></span>
+          placeholder='Search teams or countries' aria-label='Search teams or countries'
+          className={`${teamInputClass} !rounded-none !border-0 !px-5 !py-2.5 focus:!shadow-none`} />
+        <span className='grid w-10 shrink-0 place-items-center border-l border-slate-300 bg-slate-50 text-base dark:bg-[#263244]' aria-hidden='true'>
+          <FontAwesomeIcon icon={faMagnifyingGlass} />
+        </span>
       </div>
-      {actionError && <p role='alert' className='team-feedback team-feedback-error'>{actionError}</p>}
-      {isError ? <p role='alert' className='team-feedback team-feedback-error'>Unable to load teams. Please try again.</p> : (
-        <div className='team-table-scroll' role='region' aria-label='Teams' tabIndex={0}>
-          <table className='team-table team-list-table' aria-busy={isLoading}>
+      {actionError && <p role='alert' className={teamErrorClass}>{actionError}</p>}
+      {isError ? <p role='alert' className={teamErrorClass}>Unable to load teams. Please try again.</p> : (
+        <div className={teamTableWrapClass} role='region' aria-label='Teams' tabIndex={0}>
+          <table className={`${teamTableClass} min-w-[560px]`} aria-busy={isLoading}>
             <thead><tr>
-              <th scope='col'>Name</th><th scope='col'>Description</th><th scope='col'>Status</th>
-              <th scope='col'><span className='sr-only'>Actions</span></th>
+              <th scope='col' className={`${teamThClass} w-[36.3%]`}>Name</th>
+              <th scope='col' className={`${teamThClass} w-[36.3%]`}>Description</th>
+              <th scope='col' className={`${teamThClass} w-[10.6%]`}>Status</th>
+              <th scope='col' className={`${teamThClass} w-[16.8%]`}><span className='sr-only'>Actions</span></th>
             </tr></thead>
             <tbody>
-              {isLoading ? <tr><td colSpan={4} className='team-empty'>Loading teams...</td></tr> : filteredTeams.length ? (
+              {isLoading ? <tr><td colSpan={4} className={teamEmptyClass}>Loading teams...</td></tr> : filteredTeams.length ? (
                 filteredTeams.map((team) => <tr key={team._id}>
-                  <td><Link to={`/settings/team/${team._id}`}>{team.name}</Link></td>
-                  <td>{team.description || "No description"}</td>
-                  <td>{team.active === false ? "Inactive" : "Active"}</td>
-                  <td>{canCreateTeams && <AggieButton override className='team-button team-button-danger' icon={faTrashCan}
+                  <td className={`${teamTdClass} h-[66px]`}>
+                    <Link to={`/settings/team/${team._id}`} className={`${teamLinkClass} font-semibold`}>{team.name}</Link>
+                  </td>
+                  <td className={`${teamTdClass} h-[66px]`}>{team.description || "No description"}</td>
+                  <td className={`${teamTdClass} h-[66px]`}>{team.active === false ? "Inactive" : "Active"}</td>
+                  <td className={`${teamTdClass} h-[66px] pl-0 pr-[25px] text-right`}>
+                    {canCreateTeams && <AggieButton override className={`${teamButtonClass} ${teamButtonDanger}`} icon={faTrashCan}
                     aria-label={`Delete team ${team.name}`} disabled={doDeleteTeam.isLoading}
                     onClick={() => {
                       if (window.confirm(`Delete team "${team.name}"? This will remove it from assigned users.`)) doDeleteTeam.mutate(team._id);
                     }}>Delete</AggieButton>}</td>
                 </tr>)
-              ) : <tr><td colSpan={4} className='team-empty'>
+              ) : <tr><td colSpan={4} className={teamEmptyClass}>
                 {teams?.length ? "No teams match your search." : "No teams have been created yet."}
               </td></tr>}
             </tbody>
@@ -94,20 +105,20 @@ const TeamsIndex = ({ session }: IProps) => {
         </div>
       )}
       {canCreateTeams && creatingTeam && (
-        <form id='create-team-form' onSubmit={onSubmit} className='team-card team-create-form' aria-labelledby='create-team-heading'>
-          <h3 id='create-team-heading'>Create new team</h3>
-          <label className='team-field'>Name
-            <input className='team-input' value={name} onChange={(event) => setName(event.target.value)}
+        <form id='create-team-form' onSubmit={onSubmit} className={`${teamCardClass} mt-2.5 grid gap-3`} aria-labelledby='create-team-heading'>
+          <h3 id='create-team-heading' className='text-base font-semibold leading-tight'>Create new team</h3>
+          <label className={teamFieldClass}>Name
+            <input className={`${teamInputClass} min-h-[34px] !px-1.5 !py-[3px] sm:min-h-0`} value={name} onChange={(event) => setName(event.target.value)}
               placeholder='Team name' required autoFocus disabled={doCreateTeam.isLoading} />
           </label>
-          <label className='team-field'>Description
-            <textarea className='team-input' value={description} onChange={(event) => setDescription(event.target.value)}
+          <label className={teamFieldClass}>Description
+            <textarea className={`${teamInputClass} min-h-[90px] resize-y !px-1.5 !py-[5px]`} value={description} onChange={(event) => setDescription(event.target.value)}
               placeholder='Optional description' rows={4} disabled={doCreateTeam.isLoading} />
           </label>
-          <div className='team-form-actions'>
-            <AggieButton type='button' override className='team-button team-button-danger' icon={faXmark}
+          <div className='mt-0.5 flex justify-between gap-3'>
+            <AggieButton type='button' override className={`${teamButtonClass} ${teamButtonDanger}`} icon={faXmark}
               disabled={doCreateTeam.isLoading} onClick={closeCreateForm}>Cancel</AggieButton>
-            <AggieButton type='submit' override className='team-button team-button-primary' icon={faPlus}
+            <AggieButton type='submit' override className={`${teamButtonClass} ${teamButtonPrimary}`} icon={faPlus}
               disabled={doCreateTeam.isLoading || !name.trim()} loading={doCreateTeam.isLoading}>Create new team</AggieButton>
           </div>
         </form>

@@ -46,6 +46,8 @@ eg. the file `useReportsMutations.ts` exists in `/pages/Reports/`, as it's only 
 
 as this is legacy code, there are many outdated / unused / irrelevent code. To insure nothing breaks, make sure to keep a copy of the old code. if names conflict, rename the old file with `_old`, or `_untyped`. We will eventually do cleanup during downtime.
 
+New components use the small green toggle: `<AggieSwitch variant='green' />`.
+
 ### API
 
 We do things super old school. investigate the backend to figure out the expected query and response.

@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faPlus, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import "./teams.css";
 
 import {
   addTeamMember,
@@ -27,6 +26,11 @@ import AggieSwitch from "../../../components/AggieSwitch";
 import PlaceholderDiv from "../../../components/PlaceholderDiv";
 import CreateEditUserForm from "../user/CreateEditUserForm";
 import CountryMultiSelect, { getCountryLabel } from "../../../components/CountryMultiSelect";
+import {
+  teamButtonBlue, teamButtonClass, teamButtonDanger, teamButtonIcon, teamButtonPrimary, teamCardClass, teamChipClass,
+  teamEmptyClass, teamErrorClass, teamFieldClass, teamInputClass, teamLinkClass, teamMutedClass, teamTableClass,
+  teamTableWrapClass, teamTdClass, teamThClass,
+} from "./teamStyles";
 
 interface IProps {
   session?: Session;
@@ -63,6 +67,16 @@ const teamPermissionGroups = [
   { id: "data", label: "Reports and incidents", permissions: teamPermissions.filter(({ key }) => key !== "view team kpis" && key !== "export kpis") },
   { id: "kpi", label: "KPIs and reporting", permissions: teamPermissions.filter(({ key }) => key === "view team kpis" || key === "export kpis") },
 ];
+
+const sectionClass = "mt-3 max-w-3xl pb-8 text-xs leading-snug";
+const backLinkClass = `${teamLinkClass} mb-2 inline-flex items-center gap-1`;
+const h3Class = "text-base font-semibold leading-tight";
+const statusClass = "inline-flex items-center gap-1.5 uppercase";
+const legendClass = `${teamMutedClass} mb-2 text-xs font-semibold`;
+const memberCellClass = `${teamTdClass} h-[66px] pb-3.5 pt-3.5`;
+// pl/pr come after px in Tailwind's output, so they override the cell's px-4.
+const permissionCellX = "pl-2 pr-0 first:pl-4 last:pr-4";
+const permissionCellClass = `${teamTdClass} ${permissionCellX} pb-3.5 pt-3.5`;
 
 const roleLabels: Record<TeamRole, string> = {
   viewer: "Viewer",
@@ -304,86 +318,92 @@ const TeamDetails = ({ session }: IProps) => {
   };
 
   if (isError) {
-    return <section className='teams-ui'>
-      <Link to='/settings/teams' className='team-back'><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
-      <p role='alert' className='team-feedback team-feedback-error'>{getErrorMessage(error, "Unable to load this team.")}</p>
+    return <section className={sectionClass}>
+      <Link to='/settings/teams' className={backLinkClass}><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
+      <p role='alert' className={teamErrorClass}>{getErrorMessage(error, "Unable to load this team.")}</p>
     </section>;
   }
 
   return (
-    <section className='teams-ui' aria-label='Team details'>
-      <Link to='/settings/teams' className='team-back'><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
+    <section className={sectionClass} aria-label='Team details'>
+      <Link to='/settings/teams' className={backLinkClass}><FontAwesomeIcon icon={faArrowLeft} /> Back to Teams</Link>
       <PlaceholderDiv loading={isLoading}>
-        <div className='team-stack'>
-          <div className='team-card team-summary'>
+        <div className='grid grid-cols-1 gap-2.5'>
+          <div className={`${teamCardClass} min-h-[130px]`}>
             {editingDetails ? (
-              <form className='team-edit-form' onSubmit={(event) => {
+              <form className='grid w-full gap-3' onSubmit={(event) => {
                 event.preventDefault();
                 if (!params.id || !teamName.trim() || doUpdateDetails.isLoading) return;
                 doUpdateDetails.mutate({ teamId: params.id, name: teamName.trim(), description: teamDescription.trim(),
                   countryCodes: isAdmin ? teamCountryCodes : undefined });
               }}>
-                <label className='team-field'>Team name
-                  <input className='team-input' value={teamName} required autoFocus
+                <label className={teamFieldClass}>Team name
+                  <input className={teamInputClass} value={teamName} required autoFocus
                     onChange={(event) => setTeamName(event.target.value)} disabled={doUpdateDetails.isLoading} />
                 </label>
-                <label className='team-field'>Description
-                  <textarea className='team-input' value={teamDescription} rows={3}
+                <label className={teamFieldClass}>Description
+                  <textarea className={teamInputClass} value={teamDescription} rows={3}
                     onChange={(event) => setTeamDescription(event.target.value)} disabled={doUpdateDetails.isLoading} />
                 </label>
                 {isAdmin && <CountryMultiSelect value={teamCountryCodes} onChange={setTeamCountryCodes} />}
-                <div className='team-form-actions'>
-                  <AggieButton type='button' override className='team-button team-button-danger'
+                <div className='mt-0.5 flex justify-end gap-3'>
+                  <AggieButton type='button' override className={`${teamButtonClass} ${teamButtonDanger}`}
                     disabled={doUpdateDetails.isLoading} onClick={() => setEditingDetails(false)}>Cancel</AggieButton>
-                  <AggieButton type='submit' override className='team-button team-button-primary'
+                  <AggieButton type='submit' override className={`${teamButtonClass} ${teamButtonPrimary}`}
                     disabled={!teamName.trim() || doUpdateDetails.isLoading} loading={doUpdateDetails.isLoading}>Save</AggieButton>
                 </div>
               </form>
             ) : <>
-              <div className='team-summary-top'>
-                <h2>{data?.team.name || "Team"}</h2>
-                <div className='team-summary-actions'>
-                  <span className='team-status'>
+              <div className='flex flex-wrap items-center justify-between gap-4 min-[1080px]:flex-nowrap'>
+                <h2 className='min-w-0 text-[26px] font-semibold leading-tight [overflow-wrap:anywhere] sm:text-3xl'>{data?.team.name || "Team"}</h2>
+                <div className='flex shrink-0 items-center gap-5'>
+                  <span className={statusClass}>
                     {data?.team.active === false ? "Inactive" : "Active"}
-                    {isAdmin && <AggieSwitch checked={data?.team.active !== false} disabled={!data || doUpdateStatus.isLoading}
+                    {isAdmin && <AggieSwitch variant='green' checked={data?.team.active !== false} disabled={!data || doUpdateStatus.isLoading}
                       label='Change team status' onChange={() => {
                         if (params.id && data) doUpdateStatus.mutate({ teamId: params.id, active: data.team.active === false });
                       }} />}
                   </span>
-                  <AggieButton type='button' override className='team-button team-button-blue'
+                  <AggieButton type='button' override className={`${teamButtonClass} ${teamButtonBlue} !min-h-[40px]`}
                     onClick={startEditingDetails}>Edit details</AggieButton>
                 </div>
               </div>
-              <p className='team-description'>{data?.team.description || "No description"}</p>
-              <div className='team-countries'>
+              <p className='mt-0.5'>{data?.team.description || "No description"}</p>
+              <div className='mt-2 flex flex-wrap items-center gap-1'>
                 <span>Countries:</span>
                 {data?.team.countryCodes?.length ? data.team.countryCodes.map((code) => (
-                  <span key={code} className='team-chip'>{getCountryLabel(code)}</span>
-                )) : <span className='team-muted'>None assigned</span>}
+                  <span key={code} className={teamChipClass}>{getCountryLabel(code)}</span>
+                )) : <span className={teamMutedClass}>None assigned</span>}
               </div>
             </>}
           </div>
 
-          {actionError && <p role='alert' className='team-feedback team-feedback-error'>{actionError}</p>}
+          {actionError && <p role='alert' className={teamErrorClass}>{actionError}</p>}
           <span className='sr-only' role='status'>{isSaving && !actionError ? "Saving changes..." : ""}</span>
 
-          <div className='team-counts' aria-label='Team statistics'>
+          <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-4' aria-label='Team statistics'>
             {[["Members", members.length], ["Team Leads", teamLeads.length], ["Monitors", monitors.length], ["Viewers", viewers.length]]
-              .map(([label, count]) => <div key={label} className='team-card team-count'><p>{label}</p><strong>{count}</strong></div>)}
+              .map(([label, count]) => <div key={label} className={`${teamCardClass} min-h-[90px] sm:min-h-[102px]`}>
+                <p className={teamMutedClass}>{label}</p>
+                <strong className='mt-0.5 block text-2xl leading-[1.3] text-gray-800 dark:text-gray-200'>{count}</strong>
+              </div>)}
           </div>
 
-          <section className='team-card' aria-labelledby='team-members-heading'>
-            <h3 id='team-members-heading'>Team members</h3>
-            <div className='team-roles'>
+          <section className={teamCardClass} aria-labelledby='team-members-heading'>
+            <h3 id='team-members-heading' className={h3Class}>Team members</h3>
+            <div className='mb-2.5 mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:flex-nowrap md:justify-between'>
               {(Object.keys(roleLabels) as TeamRole[]).map((role) => (
-                <span key={role}><strong>{roleLabels[role]}:</strong> {roleAccess[role]}</span>
+                <span key={role}><strong className={`${teamMutedClass} uppercase`}>{roleLabels[role]}:</strong> {roleAccess[role]}</span>
               ))}
             </div>
-            <div className='team-table-scroll' role='region' aria-label='Team members' tabIndex={0}>
-              <table className='team-table team-members-table'>
+            <div className={teamTableWrapClass} role='region' aria-label='Team members' tabIndex={0}>
+              <table className={`${teamTableClass} min-w-[580px]`}>
                 <thead><tr>
-                  <th scope='col'>Member</th><th scope='col'>Account role</th><th scope='col'>Role on this team</th>
-                  <th scope='col'>Team access</th><th scope='col'><span className='sr-only'>Actions</span></th>
+                  <th scope='col' className={`${teamThClass} w-[25%]`}>Member</th>
+                  <th scope='col' className={`${teamThClass} w-[22%]`}>Account role</th>
+                  <th scope='col' className={`${teamThClass} w-[25%]`}>Role on this team</th>
+                  <th scope='col' className={`${teamThClass} w-[17%]`}>Team access</th>
+                  <th scope='col' className={`${teamThClass} w-[11%]`}><span className='sr-only'>Actions</span></th>
                 </tr></thead>
                 <tbody>{members.length ? members.map((member) => {
                   const savedRole = getTeamRole(member);
@@ -393,10 +413,10 @@ const TeamDetails = ({ session }: IProps) => {
                   const canRemove = isAdmin || (!memberIsAdmin && savedRole !== "team_lead");
                   const memberName = member.displayName || member.username;
                   return <tr key={member._id}>
-                    <td><p className='team-member-name'>{memberName}</p><p className='team-muted'>{member.email}</p></td>
-                    <td><span className='team-chip'>{(member.accountRole || member.role).replace(/_/g, " ")}</span></td>
-                    <td>{memberIsAdmin ? "Global Admin" : canEditRole ? (
-                      <select className='team-input' aria-label={`Role for ${memberName}`} value={displayedRole}
+                    <td className={`${memberCellClass} pr-0`}><p className='font-semibold'>{memberName}</p><p className={teamMutedClass}>{member.email}</p></td>
+                    <td className={memberCellClass}><span className={teamChipClass}>{(member.accountRole || member.role).replace(/_/g, " ")}</span></td>
+                    <td className={memberCellClass}>{memberIsAdmin ? "Global Admin" : canEditRole ? (
+                      <select className={`${teamInputClass} !border-[#aebed3] focus:!border-aggie-secondary-500/70`} aria-label={`Role for ${memberName}`} value={displayedRole}
                         disabled={!params.id || doUpdateRole.isLoading} onChange={(event) => {
                           if (params.id) doUpdateRole.mutate({ teamId: params.id, userId: member._id, role: event.target.value });
                         }}>
@@ -404,131 +424,142 @@ const TeamDetails = ({ session }: IProps) => {
                         {isAdmin && <option value='team_lead'>Team Lead</option>}
                       </select>
                     ) : roleLabels[savedRole]}</td>
-                    <td>{memberIsAdmin ? "Has access to all teams" : roleAccess[displayedRole]}</td>
-                    <td>{canRemove && <AggieButton type='button' override className='team-button team-button-danger team-button-icon'
+                    <td className={`${memberCellClass} pl-3 pr-0`}>{memberIsAdmin ? "Has access to all teams" : roleAccess[displayedRole]}</td>
+                    <td className={`${memberCellClass} pl-2 pr-4 text-right`}>{canRemove && <AggieButton type='button' override className={`${teamButtonIcon} ${teamButtonDanger}`}
                       icon={faTrashCan} aria-label={`Remove ${memberName} from team`} title={`Remove ${memberName}`}
                       disabled={removingUserId === member._id} onClick={() => {
                         if (params.id) doRemoveMember.mutate({ teamId: params.id, userId: member._id });
                       }} />}</td>
                   </tr>;
-                }) : <tr><td colSpan={5} className='team-empty'>No members are assigned to this team.</td></tr>}</tbody>
+                }) : <tr><td colSpan={5} className={teamEmptyClass}>No members are assigned to this team.</td></tr>}</tbody>
               </table>
             </div>
           </section>
 
-          <section className='team-card' aria-labelledby='add-member-heading'>
-            <div className='team-add-header'>
-              <div><h3 id='add-member-heading'>Add a team member</h3>
-                <p className='team-muted'>Add an existing account or create a new one. Permission exceptions are available under Member permission exceptions.</p>
+          <section className={teamCardClass} aria-labelledby='add-member-heading'>
+            <div className='mb-1 flex flex-col items-start justify-between gap-3 sm:flex-row'>
+              <div><h3 id='add-member-heading' className={h3Class}>Add a team member</h3>
+                <p className={`${teamMutedClass} mt-1 leading-tight`}>Add an existing account or create a new one. Permission exceptions are available under Member permission exceptions.</p>
               </div>
-              <AggieButton type='button' override className='team-button team-button-primary'
+              <AggieButton type='button' override className={`${teamButtonClass} ${teamButtonPrimary} !min-h-[40px]`}
                 disabled={data?.team.active === false} onClick={() => setCreateUserOpen(true)}>Create new Aggie member</AggieButton>
             </div>
-            <form className='team-add-form' onSubmit={(event) => {
+            <form className='grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' onSubmit={(event) => {
               event.preventDefault();
               if (!params.id || !selectedUserId || doAddMember.isLoading || data?.team.active === false) return;
               doAddMember.mutate({ teamId: params.id, userId: selectedUserId, role: selectedUserIsAdmin ? "viewer" : selectedRole });
             }}>
-              <div className='team-field'>
+              <div className={teamFieldClass}>
                 <label htmlFor='team-member-search'>User</label>
-                <div className='team-candidate-anchor'>
-                  <input id='team-member-search' type='search' className='team-input' value={memberSearch}
+                <div className='relative'>
+                  <input id='team-member-search' type='search' className={teamInputClass} value={memberSearch}
                     placeholder='Search by name or username' disabled={data?.team.active === false || doAddMember.isLoading}
                     onChange={(event) => { setMemberSearch(event.target.value); setSelectedUserId(""); }} />
-                  {!selectedUserId && trimmedMemberSearch.length >= 2 && <div className='team-candidates'>
-                    {searchIsPending || isSearchingMembers ? <p>Searching...</p> : memberSearchFailed ? <p>Search failed. Try again.</p>
+                  {!selectedUserId && trimmedMemberSearch.length >= 2 && <div className='absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-slate-200 bg-white shadow-[0_4px_12px_#0002] dark:border-slate-600 dark:bg-gray-800'>
+                    {searchIsPending || isSearchingMembers ? <p className='p-2.5'>Searching...</p> : memberSearchFailed ? <p className='p-2.5'>Search failed. Try again.</p>
                       : selectableUsers.length ? selectableUsers.map((user) => (
-                        <button key={user._id} type='button' onClick={() => {
+                        <button key={user._id} type='button' className='block w-full p-2.5 text-left hover:bg-slate-100 dark:hover:bg-[#263244]' onClick={() => {
                           setSelectedUserId(user._id); setMemberSearch(user.displayName || user.username);
                         }}>
                           <strong>{user.displayName || user.username}</strong>
-                          {user.displayName && <span className='team-muted'> {user.username}</span>}
-                          {user.role === "admin" && <span className='team-muted'> (Global admin)</span>}
+                          {user.displayName && <span className={teamMutedClass}> {user.username}</span>}
+                          {user.role === "admin" && <span className={teamMutedClass}> (Global admin)</span>}
                         </button>
-                      )) : <p>No available users found</p>}
+                      )) : <p className='p-2.5'>No available users found</p>}
                   </div>}
                 </div>
               </div>
-              <label className='team-field'>Role on this team
-                {selectedUserIsAdmin ? <span className='team-input'>Global Admin</span> : (
-                  <select className='team-input' aria-label='Role on this team' value={selectedRole} disabled={data?.team.active === false || doAddMember.isLoading}
+              <label className={teamFieldClass}>Role on this team
+                {selectedUserIsAdmin ? <span className={teamInputClass}>Global Admin</span> : (
+                  <select className={teamInputClass} aria-label='Role on this team' value={selectedRole} disabled={data?.team.active === false || doAddMember.isLoading}
                     onChange={(event) => setSelectedRole(event.target.value as TeamRole)}>
                     <option value='viewer'>Viewer</option><option value='monitor'>Monitor</option>
                     {isAdmin && <option value='team_lead'>Team Lead</option>}
                   </select>
                 )}
               </label>
-              <AggieButton type='submit' override className='team-button team-button-blue' icon={faPlus}
+              <AggieButton type='submit' override className={`${teamButtonClass} ${teamButtonBlue} justify-self-end sm:justify-self-auto`} icon={faPlus}
                 disabled={!params.id || !selectedUserId || doAddMember.isLoading || data?.team.active === false}
                 loading={doAddMember.isLoading}>Add</AggieButton>
             </form>
-            {data?.team.active === false && <p className='team-feedback team-muted'>Reactivate this team before adding new members.</p>}
+            {data?.team.active === false && <p className={`${teamMutedClass} my-2.5 rounded-md border border-slate-200 px-3 py-2.5 dark:border-slate-600`}>Reactivate this team before adding new members.</p>}
           </section>
 
-          <section className='team-card team-limits' aria-labelledby='team-limits-heading'>
-            <h3 id='team-limits-heading'>Team-wide limits</h3>
-            <p className='team-muted'>These limits apply to everyone on the team, even when a member has a broader role.</p>
-            {teamPermissionGroups.map((group) => <fieldset key={group.id} className='team-permission-group'>
-              <legend>{group.label}</legend>
-              <div className='team-limit-grid'>
+          <section className={teamCardClass} aria-labelledby='team-limits-heading'>
+            <h3 id='team-limits-heading' className={h3Class}>Team-wide limits</h3>
+            <p className={`${teamMutedClass} mt-[5px]`}>These limits apply to everyone on the team, even when a member has a broader role.</p>
+            {teamPermissionGroups.map((group) => <fieldset key={group.id} className='mt-3.5 min-w-0'>
+              <legend className={legendClass}>{group.label}</legend>
+              <div className='grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-5'>
               {group.permissions.filter((permission) => permission.key !== "view data").map((permission) => {
                 const blocked = deniedTeamPermissions.includes(permission.key);
-                return <div key={permission.key} className={`team-limit${blocked ? " team-limit-blocked" : ""}`}>
-                  <div className='team-limit-header'><strong>{permission.label}</strong>
-                    <span className='team-status'>{blocked ? "Blocked" : "Allowed"}
-                      <AggieSwitch checked={!blocked} disabled={!isAdmin || !params.id || doUpdateTeamLimits.isLoading}
+                return <div key={permission.key} className={`rounded border px-5 py-[18px] ${blocked
+                  ? "border-slate-200 bg-slate-100 dark:border-slate-600 dark:bg-[#263244]"
+                  : "border-emerald-200 bg-green-50 dark:border-[#31724f] dark:bg-[#17382a]"}`}>
+                  <div className='flex min-h-6 items-center justify-between gap-2.5'><strong className='font-semibold leading-[1.1]'>{permission.label}</strong>
+                    <span className={statusClass}>{blocked ? "Blocked" : "Allowed"}
+                      <AggieSwitch variant='green' checked={!blocked} disabled={!isAdmin || !params.id || doUpdateTeamLimits.isLoading}
                         label={`Allow ${permission.label.toLowerCase()}`} onChange={() => {
                           if (!params.id) return;
                           const deny = blocked ? deniedTeamPermissions.filter((item) => item !== permission.key) : [...deniedTeamPermissions, permission.key];
                           doUpdateTeamLimits.mutate({ teamId: params.id, deny });
                         }} />
                     </span>
-                  </div><p>{permission.description}</p>
+                  </div><p className={`${teamMutedClass} mt-2 line-clamp-2 leading-tight`}>{permission.description}</p>
                 </div>;
               })}
               </div>
             </fieldset>)}
-            {!isAdmin && <p className='team-muted'>Only an administrator can change limits for the whole team.</p>}
+            {!isAdmin && <p className={`${teamMutedClass} mt-[5px]`}>Only an administrator can change limits for the whole team.</p>}
           </section>
 
-          <section className='team-card team-exceptions' aria-labelledby='permission-exceptions-heading'>
-            <h3 id='permission-exceptions-heading'>Member permission exceptions</h3>
-            <p className='team-muted'>Global administrators have access to all teams. Team permission exceptions do not apply to these accounts.</p>
-            <p className='team-muted'>Account-level KPI denies still apply. Platform-wide KPI access is managed on the user's profile.</p>
-            <p className='team-override-note'>*Custom override</p>
-            {teamPermissionGroups.map((group) => <fieldset key={group.id} className='team-permission-group'>
-              <legend>{group.label}</legend>
-              <div className='team-table-scroll' role='region' aria-label={`Member permission exceptions: ${group.label}`} tabIndex={0}>
-              <table className={`team-table team-permissions-table${group.id === "kpi" ? " team-permissions-table-kpi" : ""}`}>
-                <thead><tr><th scope='col'>Member</th>{group.permissions.map((permission) => <th key={permission.key} scope='col'>{permission.label}</th>)}</tr></thead>
+          <section className={teamCardClass} aria-labelledby='permission-exceptions-heading'>
+            <h3 id='permission-exceptions-heading' className={h3Class}>Member permission exceptions</h3>
+            <p className={`${teamMutedClass} mt-[5px]`}>Global administrators have access to all teams. Team permission exceptions do not apply to these accounts.</p>
+            <p className={`${teamMutedClass} mt-[5px]`}>Account-level KPI denies still apply. Platform-wide KPI access is managed on the user's profile.</p>
+            <p className='mb-1 mt-2.5'>*Custom override</p>
+            {teamPermissionGroups.map((group) => {
+              const columnWidths = group.id === "kpi" ? ["w-[40%]", "w-[40%]"] : ["w-[23%]", "w-[23%]", "w-[34%]"];
+              return <fieldset key={group.id} className='mt-3.5 min-w-0'>
+              <legend className={legendClass}>{group.label}</legend>
+              <div className={teamTableWrapClass} role='region' aria-label={`Member permission exceptions: ${group.label}`} tabIndex={0}>
+              <table className={`${teamTableClass} min-w-[560px]`}>
+                <thead><tr>
+                  <th scope='col' className={`${teamThClass} ${permissionCellX} w-[20%]`}>Member</th>
+                  {group.permissions.map((permission, index) => <th key={permission.key} scope='col'
+                    className={`${teamThClass} ${permissionCellX} ${columnWidths[index]}`}>{permission.label}</th>)}
+                </tr></thead>
                 <tbody>{permissionMembers.length ? permissionMembers.map((member) => {
                   const savedRole = getTeamRole(member);
                   const canEditPermissions = isAdmin || savedRole !== "team_lead";
                   const memberName = member.displayName || member.username;
                   return <tr key={member._id}>
-                    <td><p className='team-member-name'>{memberName}</p><p>{roleLabels[savedRole]}</p></td>
+                    <td className={permissionCellClass}><p className='font-semibold'>{memberName}</p><p>{roleLabels[savedRole]}</p></td>
                     {group.permissions.map((permission) => {
                       const choice = getPermissionChoice(member, permission.key);
                       const blockedByTeam = deniedTeamPermissions.includes(permission.key);
                       const allowed = !blockedByTeam && member.teamPermissions?.includes(permission.key) === true;
                       const pendingKey = `${member._id}:${permission.key}`;
-                      return <td key={permission.key}><label>
+                      return <td key={permission.key} className={permissionCellClass}><label className='flex flex-col items-start gap-1'>
                         <span className='sr-only'>{permission.label} for {memberName}</span>
-                        <select className='team-input' aria-label={`${permission.label} for ${memberName}`} value={choice}
+                        <select className={teamInputClass} aria-label={`${permission.label} for ${memberName}`} value={choice}
                           disabled={!canEditPermissions || doUpdateMemberPermissions.isLoading || blockedByTeam}
                           onChange={(event) => doUpdateMemberPermissions.mutate({ member, permission: permission.key, choice: event.target.value as PermissionChoice })}>
                           <option value='default'>Use team role</option><option value='allow'>Always allow</option><option value='deny'>Never allow</option>
                         </select>
-                        <span className={`team-permission-result${allowed ? " team-permission-allowed" : ""}`}>
+                        <span className={`inline-block rounded-[20px] px-1.5 py-[3px] ${allowed
+                          ? "bg-[#b8f1d2] text-[#226d47] dark:bg-[#226044] dark:text-[#c0f5d8]"
+                          : `bg-slate-100 dark:bg-gray-700 ${teamMutedClass}`}`}>
                           {choice !== "default" && "*"}{pendingPermission === pendingKey ? "Saving..." : blockedByTeam ? "Blocked for team" : allowed ? "Allowed" : "Not allowed"}
                         </span>
                       </label></td>;
                     })}
                   </tr>;
-                }) : <tr><td colSpan={group.permissions.length + 1} className='team-empty'>No members use team permission exceptions.</td></tr>}</tbody>
+                }) : <tr><td colSpan={group.permissions.length + 1} className={teamEmptyClass}>No members use team permission exceptions.</td></tr>}</tbody>
               </table>
               </div>
-            </fieldset>)}
+            </fieldset>;
+            })}
           </section>
         </div>
       </PlaceholderDiv>
