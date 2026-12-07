@@ -25,7 +25,7 @@ import TagsList from "../../../components/Tags/TagsList";
 import UserToken from "../../../components/UserToken";
 //import VeracityToken from "../../../components/VeracityToken";
 import { IncidentStatuses } from "../IncidentStatuses";
-import { DPC_HELP, IPC_HELP } from "../populationCoverageHelp";
+import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
 import { formatDurationFromSeconds } from "../../../utils/format";
@@ -355,7 +355,7 @@ const IncidentInfo = ({
       <div className="flex gap-2 items-start pt-2">
         <span className="inline-flex items-center whitespace-nowrap">
           Direct Population Coverage
-          <Tooltip content={DPC_HELP} label="About Direct Population Coverage" className="ml-1 text-xs" />:
+          <Tooltip content={DPC_TOTAL_HELP} label="About Direct Population Coverage" className="ml-1 text-xs" />:
         </span>
         <PlaceholderDiv
           loading={isLoading}
@@ -374,7 +374,7 @@ const IncidentInfo = ({
       <div className="flex gap-2 items-start pt-2">
         <span className="inline-flex items-center whitespace-nowrap">
           Indirect Population Coverage
-          <Tooltip content={IPC_HELP} label="About Indirect Population Coverage" className="ml-1 text-xs" />:
+          <Tooltip content={IPC_TOTAL_HELP} label="About Indirect Population Coverage" className="ml-1 text-xs" />:
         </span>
         <PlaceholderDiv
           loading={isLoading}
