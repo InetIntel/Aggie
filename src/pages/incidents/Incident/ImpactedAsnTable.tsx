@@ -15,7 +15,7 @@ import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
 import { coveragePercent, coverageBorderClass } from "../IncidentCoverage";
 import Tooltip from "../../../components/Tooltip";
-import { DPC_HELP, IPC_HELP } from "../populationCoverageHelp";
+import { DPC_HELP, IPC_HELP } from "../../../utils/populationCoverageHelp";
 
 type AsnSortKey = "asn" | "direct" | "indirect";
 

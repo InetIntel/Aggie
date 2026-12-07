@@ -25,7 +25,7 @@ import TagsList from "../../../components/Tags/TagsList";
 import UserToken from "../../../components/UserToken";
 //import VeracityToken from "../../../components/VeracityToken";
 import { IncidentStatuses } from "../IncidentStatuses";
-import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../populationCoverageHelp";
+import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
 import { formatDurationFromSeconds } from "../../../utils/format";

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
@@ -9,6 +10,8 @@ import type { AsnInfo } from "../../api/asn/types";
 import { resolveTimeZone } from "../../utils/dateFormat";
 import { useFormatters } from "../../utils/useFormatters";
 import TagsList from "../../components/Tags/TagsList";
+import Tooltip from "../../components/Tooltip";
+import { DPC_TIMELINE_HELP, IPC_TIMELINE_HELP } from "../../utils/populationCoverageHelp";
 import SocialMediaIcon from "../../components/SocialMediaPost/SocialMediaIcon";
 import {
   coverageTier,
@@ -51,13 +54,24 @@ function StatusPill({ ongoing }: { ongoing: boolean }) {
   );
 }
 
-function CoverageMeter({ label, value }: { label: string; value?: number | null }) {
+function CoverageMeter({
+  label,
+  value,
+  help,
+}: {
+  label: string;
+  value?: number | null;
+  help?: ReactNode;
+}) {
   const tier = coverageTier(value);
   const style = TIER_STYLES[tier];
   const pct = typeof value === "number" ? Math.min(Math.max(value, 0), 1) * 100 : 0;
   return (
     <div className='flex-1 min-w-[12rem]'>
-      <p className={sectionLabel}>{label}</p>
+      <p className={`${sectionLabel} inline-flex items-center`}>
+        {label}
+        {help && <Tooltip content={help} label={`About ${label}`} className='ml-1' />}
+      </p>
       <div className='mt-1 flex items-baseline gap-3'>
         <span className='text-2xl font-medium text-slate-800 dark:text-gray-100'>
           {typeof value === "number" ? `${pct.toFixed(1)}%` : "N/A"}
@@ -168,10 +182,12 @@ const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
         <CoverageMeter
           label='Direct population coverage'
           value={group.directPopulationCoverageScore}
+          help={DPC_TIMELINE_HELP}
         />
         <CoverageMeter
           label='Indirect population coverage'
           value={group.indirectPopulationCoverageScore}
+          help={IPC_TIMELINE_HELP}
         />
       </div>
 

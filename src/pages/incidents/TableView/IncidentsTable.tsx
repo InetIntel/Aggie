@@ -32,6 +32,8 @@ import type {
   DataTableSelection,
 } from "../../../components/DataTable/types";
 import AggieButton from "../../../components/AggieButton";
+import Tooltip from "../../../components/Tooltip";
+import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import AggieDialog from "../../../components/AggieDialog";
 import ConfirmationDialog from "../../../components/ConfirmationDialog";
 import CreateEditIncidentForm from "../CreateEditIncidentForm";
@@ -568,14 +570,16 @@ const IncidentsTable = ({
                   )}
                 </div>
                 <div className="flex gap-1 items-center">
-                  <strong className="text-teal-900 dark:text-teal-200 shrink-0">
-                    Direct Population Coverage:
+                  <strong className="inline-flex items-center text-teal-900 dark:text-teal-200 shrink-0">
+                    Direct Population Coverage
+                    <Tooltip content={DPC_TOTAL_HELP} label="About Direct Population Coverage" className="ml-1 mr-0.5" />:
                   </strong>
                   <CoverageBadge value={inc.directPopulationCoverageScore} />
                 </div>
                 <div className="flex gap-1 items-center">
-                  <strong className="text-teal-900 dark:text-teal-200 shrink-0">
-                    Indirect Population Coverage:
+                  <strong className="inline-flex items-center text-teal-900 dark:text-teal-200 shrink-0">
+                    Indirect Population Coverage
+                    <Tooltip content={IPC_TOTAL_HELP} label="About Indirect Population Coverage" className="ml-1 mr-0.5" />:
                   </strong>
                   <CoverageBadge value={inc.indirectPopulationCoverageScore} />
                 </div>
