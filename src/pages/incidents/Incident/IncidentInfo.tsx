@@ -20,10 +20,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Group } from "../../../api/groups/types";
 import AggieButton from "../../../components/AggieButton";
 import PlaceholderDiv from "../../../components/PlaceholderDiv";
+import Tooltip from "../../../components/Tooltip";
 import TagsList from "../../../components/Tags/TagsList";
 import UserToken from "../../../components/UserToken";
 //import VeracityToken from "../../../components/VeracityToken";
 import { IncidentStatuses } from "../IncidentStatuses";
+import { DPC_HELP, IPC_HELP } from "../populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
 import { formatDurationFromSeconds } from "../../../utils/format";
@@ -351,7 +353,10 @@ const IncidentInfo = ({
       </div>
 
       <div className="flex gap-2 items-start pt-2">
-        <span className="whitespace-nowrap">Direct Population Coverage:</span>
+        <span className="inline-flex items-center whitespace-nowrap">
+          Direct Population Coverage
+          <Tooltip content={DPC_HELP} label="About Direct Population Coverage" className="ml-1 text-xs" />:
+        </span>
         <PlaceholderDiv
           loading={isLoading}
           className="flex flex-wrap gap-x-2 gap-y-1 items-center "
@@ -367,7 +372,10 @@ const IncidentInfo = ({
       </div>
 
       <div className="flex gap-2 items-start pt-2">
-        <span className="whitespace-nowrap">Indirect Population Coverage:</span>
+        <span className="inline-flex items-center whitespace-nowrap">
+          Indirect Population Coverage
+          <Tooltip content={IPC_HELP} label="About Indirect Population Coverage" className="ml-1 text-xs" />:
+        </span>
         <PlaceholderDiv
           loading={isLoading}
           className="flex flex-wrap gap-x-2 gap-y-1 items-center "

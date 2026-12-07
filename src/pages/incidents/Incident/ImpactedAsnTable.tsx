@@ -14,6 +14,8 @@ import {
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
 import { coveragePercent, coverageBorderClass } from "../IncidentCoverage";
+import Tooltip from "../../../components/Tooltip";
+import { DPC_HELP, IPC_HELP } from "../populationCoverageHelp";
 
 type AsnSortKey = "asn" | "direct" | "indirect";
 
@@ -149,27 +151,35 @@ const ImpactedAsnTable = ({ asns, className = "" }: IProps) => {
             <th className="px-3 py-2 font-medium text-black dark:text-gray-300 w-[25%] border-r border-slate-300 dark:border-slate-600 last:border-r-0">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-gray-100"
+                className="hover:text-slate-900 dark:hover:text-gray-100"
                 onClick={() => updateAsnSort("direct")}
               >
-                Direct Population Coverage
-                <FontAwesomeIcon
-                  icon={getAsnSortIcon("direct")}
-                  className="text-slate-500 dark:text-gray-400"
-                />
+                Direct Population{" "}
+                <span className="whitespace-nowrap">
+                  Coverage
+                  <Tooltip as="span" content={DPC_HELP} label="About Direct Population Coverage" className="ml-1" />
+                  <FontAwesomeIcon
+                    icon={getAsnSortIcon("direct")}
+                    className="ml-1 text-slate-500 dark:text-gray-400"
+                  />
+                </span>
               </button>
             </th>
             <th className="px-3 py-2 font-medium text-black dark:text-gray-300 w-[25%] border-r border-slate-300 dark:border-slate-600 last:border-r-0">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-gray-100"
+                className="hover:text-slate-900 dark:hover:text-gray-100"
                 onClick={() => updateAsnSort("indirect")}
               >
-                Indirect Population Coverage
-                <FontAwesomeIcon
-                  icon={getAsnSortIcon("indirect")}
-                  className="text-slate-500 dark:text-gray-400"
-                />
+                Indirect Population{" "}
+                <span className="whitespace-nowrap">
+                  Coverage
+                  <Tooltip as="span" content={IPC_HELP} label="About Indirect Population Coverage" className="ml-1" />
+                  <FontAwesomeIcon
+                    icon={getAsnSortIcon("indirect")}
+                    className="ml-1 text-slate-500 dark:text-gray-400"
+                  />
+                </span>
               </button>
             </th>
           </tr>
