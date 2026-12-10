@@ -11,7 +11,8 @@
   Group.filterAttributes = [
     'title', 'locationName', 'assignedTo', 'status', 'stages', 'tableStatus',
     'escalated', 'tags', 'tagMatch', 'public', 'storedAt', 'incidentStartedAt',
-    'idnum', 'creator', 'closed', 'totalReports', 'impactedAsn'
+    'idnum', 'creator', 'closed', 'totalReports', 'impactedAsn',
+    'excludeRestricted'
   ];
   Group.statusOptions = ['new', 'working', 'alert', 'closed'];
 
