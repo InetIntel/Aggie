@@ -18,7 +18,7 @@ const DEFAULT_ASNS = [44244, 58224];
 const DEFAULT_LOOKBACK_DAYS = 14;
 const REQUEST_DELAY_MS = 500;
 const RETRY_DELAYS_MS = [2000, 5000, 15000];
-const NETWORK_NAMES = { 44244: 'IranCell', 58224: 'MCCI' };
+const NETWORK_NAMES = { 44244: 'IranCell', 58224: 'TCI' };
 
 function shiftDay(day, offset) {
   const value = new Date(`${day}T00:00:00.000Z`);
