@@ -34,12 +34,19 @@ Both networks are included each day: AS44244 (IranCell) and AS58224 (MCCI).
 
 ## Before you start
 
-1. Back up the `reports` collection on each server with `mongodump`.
-2. Get the connection string and database name from each server's `.env` (`DATABASE_URL`, `DATABASE_NAME`).
-3. Do dev first. Check dev. Then do prod.
-4. Use the dev files only on dev and the prod files only on prod. The source and tag ids are different.
+1. Get the connection string and database name from each server's `.env` (`DATABASE_URL`, `DATABASE_NAME`).
+2. Do dev first. Check dev. Then do prod.
+3. Use the dev files only on dev and the prod files only on prod. The source and tag ids are different.
 
 In the commands below, `<db>` is `"<connection string>/<database name>"`. Run them from this folder.
+
+## Back up first
+
+On each server, back up the `reports` collection before step 1:
+
+```
+mongodump --uri <db> --collection reports --out backup-before-ooni
+```
 
 ## Dev
 
@@ -74,7 +81,13 @@ Step 6 on dev and step 4 on prod must come after the import.
 
 - You can run every step again. `mongoimport` skips alerts that already exist, because `guid` is unique. The scripts set fixed values.
 - `add-old-charts.js` never replaces a chart, so a second run prints `charts added 0`.
-- To undo all steps, restore the `reports` collection from the backup.
+- To undo all steps, restore the `reports` collection from the backup:
+
+  ```
+  mongorestore --uri <db> --nsInclude "<database name>.reports" --drop backup-before-ooni
+  ```
+
+  This puts the whole `reports` collection back as it was at the backup. It also removes all reports from other sources (IODA, Cloudflare, social media) saved after the backup. Use it only if a step went wrong.
 
 ## Notes
 
