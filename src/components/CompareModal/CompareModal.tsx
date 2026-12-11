@@ -74,7 +74,8 @@ function CompareModal<T extends hasId>({
   // band in CompareCardBody) can never be squeezed to 0 on short viewports. On
   // tall screens the computed term wins (shrink-to-fit, no modal scrollbar); on
   // short screens the floor wins and the modal body (overflow-y-auto) scrolls.
-  const gridCardHeight = `max((90vh - 9rem) / ${rows} - 0.5rem, 22rem)`;
+  // 29rem = CompareCardBody's fixed bands (~13.7rem) + its 15rem chart minimum.
+  const gridCardHeight = `max((90vh - 9rem) / ${rows} - 0.5rem, 29rem)`;
 
   return (
     <AggieDialog

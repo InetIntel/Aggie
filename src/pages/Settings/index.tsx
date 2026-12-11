@@ -75,7 +75,7 @@ const Settings = () => {
         {Object.entries(menuLinks(session?.role, session?.isTeamLead, session?._id, session?.kpiAccess?.canView)).map(([name, link]) => (
           <Link
             key={name}
-            className={`px-3 py-2 flex items-center gap-3 font-medium text-left rounded-lg min-[1080px]:w-full ${location.pathname.includes(link.to)
+            className={`px-3 py-2 flex items-center gap-3 font-medium text-left rounded-lg min-[1080px]:w-full ${location.pathname.includes(link.to) || (link.to === "teams" && location.pathname.includes("/settings/team/"))
               ? "bg-lime-200 text-green-900 "
               : "hover:bg-lime-100 hover:text-green-900"
               }`}

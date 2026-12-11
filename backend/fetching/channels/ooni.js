@@ -25,7 +25,7 @@ const REQUEST_DELAY_MS = 250;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const NETWORK_NAMES = {
   44244: 'IranCell',
-  58224: 'MCCI',
+  58224: 'TCI',
 };
 
 function dayString(day) {

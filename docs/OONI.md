@@ -1,10 +1,15 @@
 # OONI integration
 
 Aggie polls OONI's public aggregation API for Iran `web_connectivity`
-measurement volume on AS44244 (IranCell) and AS58224 (MCCI). Alerts enter the
+measurement volume on AS44244 (IranCell) and AS58224 (TCI). Alerts enter the
 normal Aggie report pipeline and use deterministic daily GUIDs, so repeated
 polling creates at most one report per ASN and domain mode for each UTC window
 end-date.
+
+AS58224 is TCI (Iran Telecommunication Company). Alerts saved before Dec 2026
+call it MCCI by mistake; MCCI is AS197207. To rename those alerts, run
+`node backend/scripts/rename-ooni-network-58224.js` to preview the count, then
+run it again with `--apply`.
 
 ## Alert rule
 

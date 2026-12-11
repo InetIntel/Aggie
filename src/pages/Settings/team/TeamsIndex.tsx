@@ -1,201 +1,129 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-import { createTeam, deleteTeam, getTeams } from "../../../api/teams";
-
 import { Link } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faMagnifyingGlass, faPlus, faTrashCan, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { createTeam, deleteTeam, getTeams } from "../../../api/teams";
 import AggieButton from "../../../components/AggieButton";
-import PlaceholderDiv from "../../../components/PlaceholderDiv";
-import CountryMultiSelect, { getCountryLabel } from "../../../components/CountryMultiSelect";
+import { getCountryLabel } from "../../../components/CountryMultiSelect";
+import {
+  teamButtonClass, teamButtonDanger, teamButtonPrimary, teamCardClass, teamEmptyClass, teamErrorClass, teamFieldClass,
+  teamInputClass, teamLinkClass, teamTableClass, teamTableWrapClass, teamTdClass, teamThClass,
+} from "./teamStyles";
 
+interface IProps { session?: { role?: string }; }
 
-interface IProps {
-  session?: {
-    role?: string;
-  };
-}
+const getErrorMessage = (error: unknown, fallback: string) => {
+  const response = (error as { response?: { data?: unknown } })?.response;
+  return typeof response?.data === "string" ? response.data : fallback;
+};
 
 const TeamsIndex = ({ session }: IProps) => {
-
-  const isAdmin = session?.role === "admin";
-  const isTeamLead = session?.role === "team_lead";
-  const canCreateTeams = isAdmin || isTeamLead;
+  const canCreateTeams = session?.role === "admin" || session?.role === "team_lead";
   const queryClient = useQueryClient();
-  const teamGridColumns = canCreateTeams
-    ? "grid-cols-[minmax(7.5rem,1.1fr)_minmax(10rem,1.6fr)_minmax(7rem,1fr)_5rem_4rem]"
-    : "grid-cols-[minmax(7.5rem,1.1fr)_minmax(10rem,1.6fr)_minmax(7rem,1fr)_5rem]";
-
-const { data: teams, isLoading } = useQuery(["teams", "all"], getTeams);
-
+  const { data: teams, isLoading, isError } = useQuery(["teams", "all"], getTeams);
+  const [creatingTeam, setCreatingTeam] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [countryCodes, setCountryCodes] = useState<string[]>([]);
   const [teamSearch, setTeamSearch] = useState("");
-
+  const [actionError, setActionError] = useState("");
+  const createButton = useRef<HTMLButtonElement>(null);
+  const closeCreateForm = () => {
+    setCreatingTeam(false);
+    setName("");
+    setDescription("");
+    setActionError("");
+    window.requestAnimationFrame(() => createButton.current?.focus());
+  };
   const normalizedSearch = teamSearch.trim().toLowerCase();
   const filteredTeams = (teams || []).filter((team) => {
-    if (!normalizedSearch) return true;
-
-    const countryText = (team.countryCodes || [])
-      .map((code) => getCountryLabel(code))
-      .join(" ");
+    const countryText = (team.countryCodes || []).map(getCountryLabel).join(" ");
     return [team.name, team.description || "", countryText]
       .some((value) => value.toLowerCase().includes(normalizedSearch));
   });
-
   const doCreateTeam = useMutation(createTeam, {
-    onSuccess: () => {
-      setName("");
-      setDescription("");
-      setCountryCodes([]);
-      queryClient.invalidateQueries(["teams"]);
-      queryClient.invalidateQueries(["teams", "manageable"]);
-    },
+    onMutate: () => setActionError(""),
+    onSuccess: () => { closeCreateForm(); queryClient.invalidateQueries(["teams"]); },
+    onError: (error) => setActionError(getErrorMessage(error, "Unable to create this team. Please try again.")),
   });
   const doDeleteTeam = useMutation(deleteTeam, {
-  onSuccess: () => {
-    queryClient.invalidateQueries(["teams"]);
-    queryClient.invalidateQueries(["teams", "manageable"]);
-    queryClient.invalidateQueries(["users"]);
-  },
-});
-
+    onMutate: () => setActionError(""),
+    onSuccess: () => { queryClient.invalidateQueries(["teams"]); queryClient.invalidateQueries(["users"]); },
+    onError: (error) => setActionError(getErrorMessage(error, "Unable to delete this team. Please try again.")),
+  });
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const trimmedName = name.trim();
-    if (!trimmedName) return;
-
-    doCreateTeam.mutate({
-      name: trimmedName,
-      description: description.trim(),
-      countryCodes: isAdmin ? countryCodes : [],
-      active: true,
-    });
+    if (!name.trim() || doCreateTeam.isLoading) return;
+    doCreateTeam.mutate({ name: name.trim(), description: description.trim(), active: true });
   }
-
   return (
-    <section className='mt-3 pb-8'>
-      <div className='flex flex-wrap justify-between items-center gap-3 mb-3'>
-        <h2 className='text-3xl font-medium'>Teams</h2>
-        <input
-          type='search'
-          value={teamSearch}
-          onChange={(event) => setTeamSearch(event.target.value)}
-          placeholder='Search teams or countries'
-          aria-label='Search teams'
-          className='w-full sm:w-72 px-3 py-2 rounded border border-slate-300 bg-white dark:bg-gray-800'
-        />
+    <section className='mt-3 max-w-3xl pb-8 text-xs leading-snug' aria-labelledby='teams-heading'>
+      <div className='mb-2 flex items-start justify-between gap-4 sm:items-center'>
+        <h2 id='teams-heading' className='text-[26px] font-semibold leading-tight sm:text-3xl'>Teams</h2>
+        {canCreateTeams && <AggieButton ref={createButton} override className={`${teamButtonClass} ${teamButtonPrimary}`}
+          icon={faPlus} disabled={creatingTeam} aria-expanded={creatingTeam} aria-controls='create-team-form'
+          onClick={() => setCreatingTeam(true)}>Create new team</AggieButton>}
       </div>
-
-      <div className={canCreateTeams ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4" : "grid"}>
-        <div className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 overflow-x-auto'>
-          <div className={`grid ${teamGridColumns} min-w-[38rem] gap-3 px-3 py-3 font-medium text-sm border-b border-slate-300`}>
-            <p>Name</p>
-            <p>Description</p>
-            <p>Countries</p>
-            <p>Status</p>
-          </div>
-
-          <PlaceholderDiv loading={isLoading}>
-            {filteredTeams.length > 0 ? (
-              filteredTeams.map((team) => (
-                <article
-                  key={team._id}
-                  className={`grid ${teamGridColumns} min-w-[38rem] gap-3 px-3 py-3 items-center border-b border-slate-200 last:border-b-0`}
-                >
-                  <Link 
-                    to={`/settings/team/${team._id}`}
-                    className='font-medium text-lime-800 hover:underline break-words'
-                  >
-                    {team.name}
-                  </Link>
-                  <p className='text-sm text-slate-600 dark:text-gray-300 break-words'>
-                    {team.description || "No description"}
-                  </p>
-                  <div className='flex flex-wrap gap-1 text-sm'>
-                    {team.countryCodes?.length ? (
-                      team.countryCodes.map((code) => (
-                        <span
-                          key={code}
-                          className='px-2 py-0.5 rounded bg-slate-100 dark:bg-gray-700 border border-slate-300'
-                        >
-                          {code}
-                        </span>
-                      ))
-                    ) : (
-                      <span className='text-slate-600 dark:text-gray-300'>None</span>
-                    )}
-                  </div>
-                  <p className='text-sm'>
-                    {team.active === false ? "Inactive" : "Active"}
-                  </p>
-                  {canCreateTeams && <div className='flex justify-end'>
-                    <AggieButton
-                      variant='danger'
-                      disabled={doDeleteTeam.isLoading}
-                      onClick={() => {
-                        if (window.confirm(`Delete team "${team.name}"? This will remove it from assigned users.`)) {
-                          doDeleteTeam.mutate(team._id);
-                        }
-                      }}
-                    >
-                      Delete
-                    </AggieButton>
-                  </div>}
-                </article>
-              ))
-            ) : (
-              <div className='px-3 py-6 text-sm text-slate-600 dark:text-gray-300'>
+      <div className='mb-2 flex w-[348px] max-w-full overflow-hidden rounded-xl border border-slate-300 focus-within:border-aggie-secondary-500/70 focus-within:shadow-[0_0_6px_rgb(35_127_158/0.35)]'>
+        <input type='search' value={teamSearch} onChange={(event) => setTeamSearch(event.target.value)}
+          placeholder='Search teams or countries' aria-label='Search teams or countries'
+          className={`${teamInputClass} !rounded-none !border-0 !px-5 !py-2.5 focus:!shadow-none`} />
+        <span className='grid w-10 shrink-0 place-items-center border-l border-slate-300 bg-slate-50 text-base dark:bg-[#263244]' aria-hidden='true'>
+          <FontAwesomeIcon icon={faMagnifyingGlass} />
+        </span>
+      </div>
+      {actionError && <p role='alert' className={teamErrorClass}>{actionError}</p>}
+      {isError ? <p role='alert' className={teamErrorClass}>Unable to load teams. Please try again.</p> : (
+        <div className={teamTableWrapClass} role='region' aria-label='Teams' tabIndex={0}>
+          <table className={`${teamTableClass} min-w-[560px]`} aria-busy={isLoading}>
+            <thead><tr>
+              <th scope='col' className={`${teamThClass} w-[36.3%]`}>Name</th>
+              <th scope='col' className={`${teamThClass} w-[36.3%]`}>Description</th>
+              <th scope='col' className={`${teamThClass} w-[10.6%]`}>Status</th>
+              <th scope='col' className={`${teamThClass} w-[16.8%]`}><span className='sr-only'>Actions</span></th>
+            </tr></thead>
+            <tbody>
+              {isLoading ? <tr><td colSpan={4} className={teamEmptyClass}>Loading teams...</td></tr> : filteredTeams.length ? (
+                filteredTeams.map((team) => <tr key={team._id}>
+                  <td className={`${teamTdClass} h-[66px]`}>
+                    <Link to={`/settings/team/${team._id}`} className={`${teamLinkClass} font-semibold`}>{team.name}</Link>
+                  </td>
+                  <td className={`${teamTdClass} h-[66px]`}>{team.description || "No description"}</td>
+                  <td className={`${teamTdClass} h-[66px]`}>{team.active === false ? "Inactive" : "Active"}</td>
+                  <td className={`${teamTdClass} h-[66px] pl-0 pr-[25px] text-right`}>
+                    {canCreateTeams && <AggieButton override className={`${teamButtonClass} ${teamButtonDanger}`} icon={faTrashCan}
+                    aria-label={`Delete team ${team.name}`} disabled={doDeleteTeam.isLoading}
+                    onClick={() => {
+                      if (window.confirm(`Delete team "${team.name}"? This will remove it from assigned users.`)) doDeleteTeam.mutate(team._id);
+                    }}>Delete</AggieButton>}</td>
+                </tr>)
+              ) : <tr><td colSpan={4} className={teamEmptyClass}>
                 {teams?.length ? "No teams match your search." : "No teams have been created yet."}
-              </div>
-            )}
-          </PlaceholderDiv>
+              </td></tr>}
+            </tbody>
+          </table>
         </div>
-
-        {canCreateTeams && <form
-          onSubmit={onSubmit}
-          className='bg-white dark:bg-gray-800 rounded-xl border border-slate-300 p-3 h-fit flex flex-col gap-3'
-        >
-          <h3 className='text-xl font-medium'>Create team</h3>
-
-          <label className='flex flex-col gap-1 text-sm'>
-            <span className='font-medium'>Name</span>
-            <input
-              className='px-3 py-2 rounded border border-slate-300 dark:bg-gray-700'
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder='Team name'
-            />
+      )}
+      {canCreateTeams && creatingTeam && (
+        <form id='create-team-form' onSubmit={onSubmit} className={`${teamCardClass} mt-2.5 grid gap-3`} aria-labelledby='create-team-heading'>
+          <h3 id='create-team-heading' className='text-base font-semibold leading-tight'>Create new team</h3>
+          <label className={teamFieldClass}>Name
+            <input className={`${teamInputClass} min-h-[34px] !px-1.5 !py-[3px] sm:min-h-0`} value={name} onChange={(event) => setName(event.target.value)}
+              placeholder='Team name' required autoFocus disabled={doCreateTeam.isLoading} />
           </label>
-
-          <label className='flex flex-col gap-1 text-sm'>
-            <span className='font-medium'>Description</span>
-            <textarea
-              className='px-3 py-2 rounded border border-slate-300 dark:bg-gray-700'
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder='Optional description'
-              rows={4}
-            />
+          <label className={teamFieldClass}>Description
+            <textarea className={`${teamInputClass} min-h-[90px] resize-y !px-1.5 !py-[5px]`} value={description} onChange={(event) => setDescription(event.target.value)}
+              placeholder='Optional description' rows={4} disabled={doCreateTeam.isLoading} />
           </label>
-
-          {isAdmin && (
-            <CountryMultiSelect value={countryCodes} onChange={setCountryCodes} />
-          )}
-
-          <AggieButton
-            variant='primary'
-            type='submit'
-            disabled={doCreateTeam.isLoading || !name.trim()}
-            loading={doCreateTeam.isLoading}
-          >
-            Create Team
-          </AggieButton>
-        </form>}
-      </div>
+          <div className='mt-0.5 flex justify-between gap-3'>
+            <AggieButton type='button' override className={`${teamButtonClass} ${teamButtonDanger}`} icon={faXmark}
+              disabled={doCreateTeam.isLoading} onClick={closeCreateForm}>Cancel</AggieButton>
+            <AggieButton type='submit' override className={`${teamButtonClass} ${teamButtonPrimary}`} icon={faPlus}
+              disabled={doCreateTeam.isLoading || !name.trim()} loading={doCreateTeam.isLoading}>Create new team</AggieButton>
+          </div>
+        </form>
+      )}
     </section>
   );
 };
-
 export default TeamsIndex;

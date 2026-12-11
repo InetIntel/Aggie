@@ -14,6 +14,8 @@ interface IProps {
   onCompare: () => void;
   /** Empty the selection without leaving compare mode. */
   onClear: () => void;
+  /** Most rows that can be compared at once. Above it, the launch button is disabled. */
+  max?: number;
 }
 
 // Inline compare control that lives in the toolbar, just after the list/table
@@ -28,7 +30,16 @@ const CompareToolbar = ({
   onToggle,
   onCompare,
   onClear,
-}: IProps) => (
+  max,
+}: IProps) => {
+  const overMax = max !== undefined && count > max;
+  const disabledTitle =
+    count < 2
+      ? `Select at least 2 ${noun}s to compare`
+      : overMax
+      ? `Select at most ${max} ${noun}s to compare`
+      : undefined;
+  return (
   <div className='inline-flex items-center gap-2'>
     {/* Divider between the view toggle and the compare controls. */}
     <div
@@ -48,9 +59,9 @@ const CompareToolbar = ({
       <>
         <AggieButton
           className='px-3 py-1 text-sm rounded-lg border border-aggie-secondary-500 bg-aggie-secondary-500 text-white hover:bg-aggie-secondary-500/90'
-          disabled={count < 2}
+          disabled={count < 2 || overMax}
           onClick={onCompare}
-          title={count < 2 ? `Select at least 2 ${noun}s to compare` : undefined}
+          title={disabledTitle}
         >
           <CompareIcon className='w-4 h-4' />
           {count === 0
@@ -76,6 +87,7 @@ const CompareToolbar = ({
       </>
     )}
   </div>
-);
+  );
+};
 
 export default CompareToolbar;

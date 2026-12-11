@@ -18,7 +18,7 @@ const {
   removeReportsFromGroup,
   setReportsPinnedInGroup,
 } = require('../utils/reportGroupActions');
-const { resolveUseDedup } = require('../utils/reportCounts');
+const { resolveUseDedup, countIncidentReports } = require('../utils/reportCounts');
 
 const Source = require('../../models/source');
 const Team = require('../../models/team');
@@ -326,6 +326,11 @@ exports.report_reports = async (req, res) => {
   try {
     const queryData = parseQueryData(req.query);
     const sourceAccessFilter = await getReportSourceAccessFilter(req);
+    // requireIncidentQueryAccess supplies the incident only after authorization.
+    // Expose counts, without exposing any restricted report or source details.
+    const incidentReportCounts = req.incident
+      ? await countIncidentReports(req.incident._id, sourceAccessFilter)
+      : undefined;
 
     if (queryData) {
       let query = new ReportQuery(queryData);
@@ -348,7 +353,10 @@ exports.report_reports = async (req, res) => {
           return;
         }
         if (err) return res.status(err.status || 500).send(err.message);
-        return sendReportResponse(req, res, reports);
+        return sendReportResponse(req, res, {
+          ...reports,
+          ...(incidentReportCounts ? { incidentReportCounts } : {}),
+        });
       };
 
       if (useDedup) {
