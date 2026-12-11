@@ -21,6 +21,8 @@ import ReportDetail from "../Report/ReportDetail";
 import { buildReportColumns } from "./reportColumns";
 
 interface IProps {
+  /** Alerts table, or the social media posts table. */
+  alerts: boolean;
   data: Report[];
   isLoading?: boolean;
   queryKey: readonly unknown[];
@@ -150,6 +152,7 @@ const ReportRowActions = ({
 };
 
 const ReportsTable = ({
+  alerts,
   data,
   isLoading,
   queryKey,
@@ -161,7 +164,7 @@ const ReportsTable = ({
   onFilterChange,
 }: IProps) => {
   const { data: locationOptions, isLoading: locationsLoading, isError: locationsError } =
-    useQuery(["alert-filter-options"], getAlertFilterOptions);
+    useQuery(["alert-filter-options"], getAlertFilterOptions, { enabled: alerts });
   const { data: groups } = useQuery(["allgroups"], () => getAllGroups());
   const groupOptions =
     groups && Array.isArray(groups)
@@ -180,6 +183,7 @@ const ReportsTable = ({
     locationsLoading,
     locationsError,
     groupOptions,
+    alerts,
   });
 
   return (

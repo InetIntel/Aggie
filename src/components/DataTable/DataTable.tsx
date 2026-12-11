@@ -12,8 +12,7 @@ interface DataTableRowProps<T> {
   striped: boolean;
   isExpanded: boolean;
   columns: DataTableColumn<T>[];
-  hiddenIds: Set<string>;
-  spilledColumns: DataTableColumn<T>[];
+  detailWidth: number;
   totalCols: number;
   showSelect: boolean;
   selection?: DataTableProps<T>["selection"];
@@ -41,8 +40,7 @@ function DataTableRowInner<T>({
   striped,
   isExpanded,
   columns,
-  hiddenIds,
-  spilledColumns,
+  detailWidth,
   totalCols,
   showSelect,
   selection,
@@ -111,9 +109,7 @@ function DataTableRowInner<T>({
         {columns.map((col) => (
           <td
             key={col.id}
-            className={`px-2 py-2 align-top overflow-hidden ${
-              hiddenIds.has(col.id) ? "hidden" : ""
-            } ${col.tdClassName ?? ""}`}
+            className={`px-2 py-2 align-top overflow-hidden ${col.tdClassName ?? ""}`}
           >
             {col.cell(row)}
           </td>
@@ -121,16 +117,22 @@ function DataTableRowInner<T>({
 
         {trailingCol && (
           <td
-            className='px-2 py-2 align-top text-right whitespace-nowrap'
+            // Pinned to the card's right edge while the columns scroll. Sticky
+            // cells need an opaque background, so the row's hover/connected tint
+            // is repeated here (dark: teal-10 at 10% over gray-800, made opaque).
+            className={`sticky right-0 px-2 py-2 align-top text-right whitespace-nowrap ${
+              connected
+                ? "bg-aggie-teal-10 dark:bg-[#333e4b]"
+                : "bg-white dark:bg-gray-800 group-hover:bg-aggie-teal-10 dark:group-hover:bg-[#333e4b]"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* One pinned group: row actions plus (when the toggle bar
                 is hidden) the expand caret, side by side. A block `flex`
                 (not `inline-flex`) fills the cell and right-aligns the
                 group, so if the buttons are ever wider than the column
-                they overflow LEFT (into the clipped neighbor) and the
-                caret stays pinned at the cell's right edge — never
-                spilling past the table's right border. */}
+                they overflow LEFT and the caret stays pinned at the
+                cell's right edge. */}
             <div className='flex items-center justify-end gap-1'>
               {actionsCol && rowActions!(row)}
               {caretInGroup && (
@@ -196,7 +198,7 @@ function DataTableRowInner<T>({
         <tr id={`detail-${key}`}>
           <td
             colSpan={totalCols}
-            className={`px-4 py-2 text-sm text-slate-700 dark:text-gray-200 overflow-x-auto ${
+            className={`p-0 text-sm text-slate-700 dark:text-gray-200 ${
               connected
                 ? // Keep the shared card background + accent, but mark
                   // the boundary between the row body and its detail.
@@ -204,27 +206,14 @@ function DataTableRowInner<T>({
                 : "bg-slate-50 dark:bg-gray-900/40 border-t border-slate-200 dark:border-gray-700"
             }`}
           >
-            {/* Auto-generated spillover: exactly the columns currently
-                hidden by the fit calculation render here as "Label:
-                value" lines. When the table is wide enough to show
-                everything, this list is empty. */}
-            {spilledColumns.length > 0 && (
-              <dl className='flex flex-col'>
-                {spilledColumns.map((col) => (
-                  <div key={col.id} className='mb-1 flex items-center gap-1'>
-                    <dt className='font-semibold text-slate-700 dark:text-gray-300 shrink-0'>
-                      {col.spilloverLabel ??
-                        (typeof col.header === "string"
-                          ? col.header
-                          : col.id)}
-                      :
-                    </dt>
-                    <dd>{col.cell(row)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {expandedContent?.(row)}
+            {/* The cell spans the whole (possibly scrolled) table; pin the
+                detail to the visible part of the card so it stays in view. */}
+            <div
+              className='sticky left-0 px-4 py-2 overflow-x-auto'
+              style={{ width: detailWidth || undefined }}
+            >
+              {expandedContent?.(row)}
+            </div>
           </td>
         </tr>
       )}
@@ -235,109 +224,45 @@ function DataTableRowInner<T>({
 // `memo` keeps the generic signature via the cast (React.memo widens generics).
 const DataTableRow = memo(DataTableRowInner) as typeof DataTableRowInner;
 
-// The checkbox column's on-screen width (w-8 + px-2 both sides). Reserved by the
-// column-fit math so data columns collapse before crowding it.
+// The checkbox column's on-screen width (w-8 + px-2 both sides).
 const SELECT_COL_W = 48;
-// Keep the computed columns a few px inside the measured width so borders and
-// sub-pixel rounding can never tip the last column (the actions/caret group) past
-// the container's right edge.
+// Fill a few px short of the measured width so borders and sub-pixel rounding
+// never add a needless horizontal scrollbar.
 const FIT_SAFETY = 6;
 
 interface FitResult {
-  /** Column ids currently collapsed into "More Info". */
-  hidden: Set<string>;
-  /** Explicit px width for each column id (and the select/actions columns). */
+  /** Explicit px width for each column id. */
   widths: Map<string, number>;
-  selectWidth: number;
-  actionsWidth: number;
+  /** Sum of all column widths (incl. select/actions): the `<table>` width. */
+  total: number;
 }
 
-// Decide which columns fit at the table's measured width, then hand back an
-// explicit px width for every visible column. Columns with a `collapsePriority`
-// collapse into "More Info" as the table narrows (highest priority = most
-// persistent, dropped last); the rest always show. Because we measure the real
-// width, the dynamic select column and the actions column are budgeted precisely
-// — something a pure-CSS breakpoint could not do — so the table never overflows.
-//
-// Widths are computed (not left to the browser) so the visible columns always
-// sum to exactly the container: the `grow` column absorbs any leftover, so the
-// row fills the table even when a full-width `colSpan` detail row is present
-// (which otherwise leaves the fixed columns short, floating the actions column).
-function computeFit<T>(
+// Every column sits at its `minWidth`. When that leaves slack, the `grow` column
+// absorbs it so the row fills the card exactly; when the columns are wider than
+// the card, the table keeps its full width and the card scrolls sideways.
+export function computeFit<T>(
   columns: DataTableColumn<T>[],
   containerWidth: number,
-  selectW: number,
-  actionsW: number
+  reserved: number
 ): FitResult {
-  const hidden = new Set<string>();
   const widths = new Map<string, number>();
-  const w = (c: DataTableColumn<T>) => c.minWidth ?? 0;
-  const reserved = selectW + actionsW;
+  columns.forEach((c) => widths.set(c.id, c.minWidth ?? 0));
+  let total = reserved + columns.reduce((s, c) => s + (c.minWidth ?? 0), 0);
 
-  // Before the first measurement, show everything at its base width.
-  if (!containerWidth) {
-    columns.forEach((c) => widths.set(c.id, w(c)));
-    return { hidden, widths, selectWidth: selectW, actionsWidth: actionsW };
+  const growCol = columns.find((c) => c.grow);
+  const slack = containerWidth - FIT_SAFETY - total;
+  if (growCol && slack > 0) {
+    widths.set(growCol.id, (growCol.minWidth ?? 0) + slack);
+    total += slack;
   }
-
-  // Fit against a hair less than the true width so the table never touches (let
-  // alone crosses) the container's right edge.
-  const avail = containerWidth - FIT_SAFETY;
-
-  const always = columns.filter((c) => c.collapsePriority == null);
-  const collapsible = columns
-    .filter((c) => c.collapsePriority != null)
-    // Most persistent first (higher priority kept longer).
-    .sort((a, b) => b.collapsePriority! - a.collapsePriority!);
-
-  const visible = [...always];
-  let used = reserved + always.reduce((s, c) => s + w(c), 0);
-  let fits = true;
-  for (const c of collapsible) {
-    if (fits && used + w(c) <= avail) {
-      used += w(c);
-      visible.push(c);
-    } else {
-      fits = false;
-      hidden.add(c.id);
-    }
-  }
-
-  if (used > avail) {
-    // Even the retained set is too wide (narrow phone): scale everything down so
-    // the table fits instead of growing past its container.
-    const scale = avail / used;
-    visible.forEach((c) => widths.set(c.id, Math.max(1, Math.round(w(c) * scale))));
-    return {
-      hidden,
-      widths,
-      selectWidth: Math.max(1, Math.round(selectW * scale)),
-      actionsWidth: Math.max(1, Math.round(actionsW * scale)),
-    };
-  }
-
-  // Fits with slack: base widths, and the grow column absorbs the leftover so the
-  // columns sum to exactly the available width (no trailing gap, no overflow).
-  visible.forEach((c) => widths.set(c.id, w(c)));
-  const growCol = visible.find((c) => c.grow);
-  if (growCol) {
-    const others =
-      reserved +
-      visible.reduce((s, c) => (c === growCol ? s : s + w(c)), 0);
-    widths.set(growCol.id, Math.max(w(growCol), avail - others));
-  }
-  return { hidden, widths, selectWidth: selectW, actionsWidth: actionsW };
+  return { widths, total };
 }
 
-// Header cells stay pinned as the page scrolls. The offset comes from the
-// inheritable `--dt-sticky-top` CSS variable (default 0px) so a host page can
-// park the header beneath its own sticky chrome — e.g. the alerts filters bar
-// sets it to the bar's measured height. The bottom divider is an inset
-// box-shadow rather than a border: cell borders don't travel with a sticky
+// Header cells stick to the top of the scrolling card. The bottom divider is an
+// inset box-shadow rather than a border: cell borders don't travel with a sticky
 // cell, but box-shadows do. Background keeps rows from bleeding through.
 const STICKY_TH =
-  "sticky z-10 bg-white dark:bg-gray-800 shadow-[inset_0_-2px_0_0_#94a3b8] dark:shadow-[inset_0_-2px_0_0_#6b7280]";
-const stickyTop = { top: "var(--dt-sticky-top, 0px)" };
+  "sticky top-0 z-10 bg-white dark:bg-gray-800 shadow-[inset_0_-2px_0_0_#94a3b8] dark:shadow-[inset_0_-2px_0_0_#6b7280]";
 
 function DataTable<T>({
   data,
@@ -368,12 +293,7 @@ function DataTable<T>({
     []
   );
 
-  // Any column that can drop into "More Info" (has a priority and isn't excluded
-  // from the panel). Static — governs whether rows are expandable at all.
-  const hasCollapsible = columns.some(
-    (c) => c.collapsePriority != null && !c.noSpillover
-  );
-  const hasExpandable = hasCollapsible || !!expandedContent;
+  const hasExpandable = !!expandedContent;
   const showSelect = !!selection && (selection.isActive || !!selection.alwaysShow);
   const actionsCol = !!rowActions;
   // With the toggle bar hidden, a caret marks each expandable row's open/closed
@@ -384,59 +304,45 @@ function DataTable<T>({
   // hidden) the caret, side by side.
   const trailingCol = actionsCol || caretInGroup;
 
-  // Measure the table's own width and decide which columns fit (see computeFit).
+  // Measure the card's visible width: the grow column fills it, and the expanded
+  // detail is pinned to it (see computeFit).
   const { ref: wrapperRef, width: containerWidth } =
     useMeasuredWidth<HTMLDivElement>();
-  // Memoized so the sort/filter/Map/Set rebuild only runs when the width or the
-  // column set actually changes — not on every expand/collapse toggle. Keeping a
-  // stable `hiddenIds`/`widths` identity is also what lets the memoized rows hold.
-  const {
-    hidden: hiddenIds,
-    widths,
-    selectWidth,
-    actionsWidth,
-  } = useMemo(
+  // Memoized so the widths Map keeps its identity across expand/collapse.
+  const { widths, total } = useMemo(
     () =>
       computeFit(
         columns,
         containerWidth,
-        showSelect ? SELECT_COL_W : 0,
-        trailingCol ? actionsColWidth : 0
+        (showSelect ? SELECT_COL_W : 0) + (trailingCol ? actionsColWidth : 0)
       ),
     [columns, containerWidth, showSelect, trailingCol, actionsColWidth]
   );
-  const spilledColumns = useMemo(
-    () => columns.filter((c) => hiddenIds.has(c.id) && !c.noSpillover),
-    [columns, hiddenIds]
-  );
 
-  // colSpan for the full-width rows (expanded detail, empty state) must count only
-  // the columns actually rendered — hidden columns are display:none, so counting
-  // them would make the browser pad phantom empty columns onto the right of an
-  // expanded row (a gap).
   const totalCols =
-    (showSelect ? 1 : 0) +
-    (columns.length - hiddenIds.size) +
-    (trailingCol ? 1 : 0);
+    (showSelect ? 1 : 0) + columns.length + (trailingCol ? 1 : 0);
   const isEmpty = !data || data.length === 0;
 
   return (
     <div
       ref={wrapperRef}
-      // `overflow-clip` (not `overflow-hidden`) so the rounded corners clip the
-      // sticky header cells' square backgrounds without establishing a scroll
-      // container — `overflow-hidden` would make this the sticky header's scroll
-      // ancestor and break its pinning against the page scroller.
-      className='border border-slate-300 rounded-lg bg-white dark:bg-gray-800 overflow-clip'
+      // The card is the scroll box in both directions: wide tables scroll
+      // sideways here (never the page), and the card is capped to the visible
+      // page height below the host's sticky chrome so the header (sticky top-0)
+      // stays in view. `--main-view-h` comes from AppRouter, `--dt-sticky-top`
+      // from the host page.
+      className='border border-slate-300 rounded-lg bg-white dark:bg-gray-800 overflow-auto'
+      style={{
+        maxHeight:
+          "calc(var(--main-view-h, 100svh) - var(--dt-sticky-top, 0px) - 1rem)",
+      }}
     >
       <table
-        // `table-fixed` is the structural guarantee that the table can never be
-        // wider than its container: widths come from the per-column `minWidth`
-        // (applied as the `<th>` width basis) rather than from content, so a
-        // column-heavy table fits the page instead of spilling off the right
-        // edge. Which columns show, and a global down-scale on a too-narrow
-        // container, are computed from the measured width (see computeFit).
-        className={`w-full table-fixed text-slate-700 dark:text-gray-300 ${
+        // `table-fixed` + an explicit width: column widths come from `minWidth`
+        // (see computeFit), not from content, so cells clip instead of resizing.
+        // `minWidth: 100%` fills the card when there is no `grow` column.
+        style={{ width: total, minWidth: "100%" }}
+        className={`table-fixed text-slate-700 dark:text-gray-300 ${
           tableClassName ?? "text-sm"
         }`}
       >
@@ -445,7 +351,7 @@ function DataTable<T>({
             {showSelect && (
               <th
                 scope='col'
-                style={{ ...stickyTop, width: selectWidth }}
+                style={{ width: SELECT_COL_W }}
                 className={`px-2 py-2 ${STICKY_TH}`}
               >
                 <span className='sr-only'>Select</span>
@@ -455,10 +361,8 @@ function DataTable<T>({
               <th
                 key={col.id}
                 scope='col'
-                style={{ ...stickyTop, width: widths.get(col.id) }}
-                className={`px-2 py-2 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis ${STICKY_TH} ${
-                  hiddenIds.has(col.id) ? "hidden" : ""
-                } ${col.thClassName ?? ""}`}
+                style={{ width: widths.get(col.id) }}
+                className={`px-2 py-2 text-left font-semibold whitespace-nowrap overflow-hidden text-ellipsis ${STICKY_TH} ${col.thClassName ?? ""}`}
               >
                 <div className='flex min-w-0 items-center gap-1'>
                   {!(col.headerAction && col.headerActionIsLabel) && (
@@ -475,8 +379,8 @@ function DataTable<T>({
             {trailingCol && (
               <th
                 scope='col'
-                style={{ ...stickyTop, width: actionsWidth }}
-                className={`px-2 py-2 text-right ${STICKY_TH}`}
+                style={{ width: actionsColWidth }}
+                className={`px-2 py-2 text-right ${STICKY_TH} right-0 z-20`}
               >
                 <span className='sr-only'>Actions</span>
               </th>
@@ -507,8 +411,7 @@ function DataTable<T>({
               striped={false}
               isExpanded={expandedRows.has(key)}
               columns={columns}
-              hiddenIds={hiddenIds}
-              spilledColumns={spilledColumns}
+              detailWidth={containerWidth}
               totalCols={totalCols}
               showSelect={showSelect}
               selection={selection}

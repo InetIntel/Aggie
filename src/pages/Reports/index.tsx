@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSocketSubscribe } from "../../hooks/WebsocketProvider";
+import { getReportsView } from "./reportsView";
 
 interface IProps {
   children: React.ReactNode
@@ -17,23 +18,17 @@ const Reports = ({ children }: IProps) => {
   const outlet = useOutlet();
 
   // List view uses a persistent 1/3 right detail panel (the selected report
-  // renders in the outlet). The alerts-only table view shows detail inline, so
-  // there it stays full-width and a deep link to /alerts/:id opens the
+  // renders in the outlet). The table view shows detail inline, so there it
+  // stays full-width and a deep link to /alerts/:id (or /mediaposts/:id) opens the
   // standalone detail in a slide-over drawer as a fallback.
   const hasOutlet = !!outlet && !!outlet.type;
   const isAlerts = location.pathname.startsWith("/alerts");
   const basePath = location.pathname.startsWith("/mediaposts")
     ? "/mediaposts"
     : "/alerts";
-  const urlView = new URLSearchParams(location.search).get("view");
-  const view = !isAlerts
-    ? "list"
-    : urlView === "table" || urlView === "list"
-    ? urlView
-    : localStorage.getItem("alerts:view") === "table"
-    ? "table"
-    : "list";
-  const listView = view === "list";
+  const listView =
+    getReportsView(isAlerts, new URLSearchParams(location.search).get("view")) ===
+    "list";
 
   const handleSocketUpdate = () => {
     queryClient.invalidateQueries(["reports"]);
@@ -46,7 +41,7 @@ const Reports = ({ children }: IProps) => {
 
   if (listView) {
     return (
-      <section className='max-w-screen-2xl mx-auto px-4 grid grid-cols-3 gap-3'>
+      <section className='max-w-[1920px] mx-auto px-4 grid grid-cols-3 gap-3'>
         <main className='col-span-2'>{children}</main>
         <aside className='col-span-1'>
           {!hasOutlet ? (
@@ -64,7 +59,7 @@ const Reports = ({ children }: IProps) => {
   }
 
   return (
-    <section className='max-w-screen-2xl mx-auto px-4'>
+    <section className='max-w-[1920px] mx-auto px-4'>
       <main>{children}</main>
       {hasOutlet && (
         <>

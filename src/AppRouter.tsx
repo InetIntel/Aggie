@@ -29,6 +29,7 @@ import Reports from "./pages/Reports";
 import Report from "./pages/Reports/Report";
 import NewIncident from "./pages/incidents/NewIncident";
 import FetchIndicator from "./components/FetchIndicator";
+import { useMeasuredHeight } from "./hooks/useMeasuredHeight";
 import Settings from "./pages/Settings";
 import Kpis from "./pages/Settings/Kpis";
 import Dashboard from "./pages/Dashboard";
@@ -130,6 +131,8 @@ const PrivateRoutes = ({ sessionData }: IPrivateRouteProps) => {
 const AppRouter = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  // Published as `--main-view-h` so DataTable can cap its card to the visible page.
+  const { ref: mainRef, height: mainHeight } = useMeasuredHeight<HTMLElement>();
 
   const sessionQuery = useQuery(["session"], getSession, {
     retry: false,
@@ -167,6 +170,8 @@ const AppRouter = () => {
       <FetchIndicator className='sticky top-0 z-20' />
       <main
         id='main_view'
+        ref={mainRef}
+        style={mainHeight ? { ["--main-view-h" as any]: `${mainHeight}px` } : undefined}
         className='h-full overflow-y-auto flex-1 [scrollbar-gutter:stable]'
       >
         {hydrating ? null : isLoggedIn ? (

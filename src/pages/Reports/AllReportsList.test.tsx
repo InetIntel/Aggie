@@ -32,7 +32,9 @@ jest.mock("./components/ReportsFilters", () => (props: any) => (
   <div>{props.headerElement}</div>
 ));
 jest.mock("./components/MultiSelectActions", () => () => null);
-jest.mock("./TableView/ReportsTable", () => () => null);
+jest.mock("./TableView/ReportsTable", () => (props: any) => (
+  <div data-testid='table' data-alerts={String(props.alerts)} />
+));
 jest.mock("../../components/Pagination", () => () => null);
 jest.mock("./components/ReportListItem", () => (props: any) => (
   <div
@@ -62,23 +64,26 @@ afterEach(() => {
   container.remove();
 });
 
-async function render(count: number) {
+async function render(count: number, path = "/alerts?view=list") {
+  const alerts = path.startsWith("/alerts");
   mockData = makeReports(count);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   // The page drops the UI-only `view` param from the query key.
-  client.setQueryData(["reports", "alerts", ""], mockData);
+  client.setQueryData(["reports", alerts ? "alerts" : "mediaposts", ""], mockData);
   await act(async () => {
     ReactDOM.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/alerts?view=list"]}>
-          <AllReportsList alerts />
+        <MemoryRouter initialEntries={[path]}>
+          <AllReportsList alerts={alerts} />
         </MemoryRouter>
       </QueryClientProvider>,
       container
     );
   });
+  // Let the mount refetch settle so it can't resolve after unmount.
+  await act(async () => {});
 }
 
 const findByText = (text: string) =>
@@ -157,4 +162,20 @@ test("Cancel in compare mode clears the selection", async () => {
 
   expect(checkedRows()).toBe(0);
   expect(findByText("Compare")).toBeTruthy();
+});
+
+test("social media posts show the list/table toggle but no compare toolbar", async () => {
+  await render(2, "/mediaposts?view=list");
+
+  expect(findByText("List")).toBeTruthy();
+  expect(findByText("Table")).toBeTruthy();
+  expect(findByText("Compare")).toBeUndefined();
+});
+
+test("social media posts render the table view with view=table", async () => {
+  await render(2, "/mediaposts?view=table");
+
+  const table = container.querySelector('[data-testid="table"]');
+  expect(table?.getAttribute("data-alerts")).toBe("false");
+  expect(rows().length).toBe(0);
 });

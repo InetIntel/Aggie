@@ -148,18 +148,18 @@ const Incidents = () => {
   };
   useSocketSubscribe("groups:update", handleSocketUpdate);
 
-  // The filters + view-toggle bar is sticky at the top of the page scroller; the
-  // table below flows with the page, so its sticky header must park just beneath
-  // the bar. The bar's height is dynamic (wraps when narrow, grows in compare
-  // mode), so measure it and publish it as the `--dt-sticky-top` CSS var that
-  // DataTable's header reads.
+  // The filters + view-toggle bar is sticky at the top of the page scroller.
+  // DataTable caps its scrolling card to the page height left below the bar. The
+  // bar's height is dynamic (wraps when narrow, grows in compare mode), so
+  // measure it and publish it as the `--dt-sticky-top` CSS var that DataTable
+  // reads.
   const { ref: stickyRef, height: stickyHeight } =
     useMeasuredHeight<HTMLDivElement>();
 
   return (
     <section
       style={{ ["--dt-sticky-top" as any]: `${stickyHeight}px` }}
-      className='max-w-screen-2xl mx-auto px-4 pb-10'
+      className='max-w-[1920px] mx-auto px-4 pb-10'
     >
       <header className='my-4 flex flex-wrap justify-between items-center gap-2'>
         <div className='flex gap-2 items-baseline'>

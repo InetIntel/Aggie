@@ -1,7 +1,7 @@
 # Per-role permission QA: remaining work
 
 ## Context
-Every feature needs QA under each role (viewer, monitor, team_lead, admin), plus per-user overrides and team scoping. Two smoke scripts now do the repetitive checks: `npm run smoke:access:matrix` (backend enforcement, plus KPI checks) and `npm run smoke:access:screens` (what each role sees). How to seed, run and read them is in `docs/claude/runbooks/access-control-smoke-tests.md`. KPI coverage was planned in `docs/claude/plans/kpi-smoke-coverage.md`.
+Every feature needs QA under each role (viewer, monitor, team_lead, admin), plus per-user overrides and team scoping. Two smoke scripts now do the repetitive checks: `npm run smoke:access:matrix` (backend enforcement, plus KPI checks) and `npm run smoke:access:screens` (what each role sees). How to seed, run and read them is in `docs/claude/runbooks/access-control-smoke-tests.md`.
 
 This doc tracks what the scripts don't cover yet.
 

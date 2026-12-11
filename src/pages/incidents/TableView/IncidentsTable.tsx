@@ -206,11 +206,7 @@ const IncidentsTable = ({
       updateFilters({ [key]: value || undefined }),
   });
 
-  // Display order is fixed here; collapse order is encoded independently by
-  // `collapsePriority` (higher = more persistent). As the table narrows, columns
-  // collapse in this order: Assigned To → # Of Reports → IPC → DPC → Status →
-  // ASN → Date → Title; ID# has no priority so it always stays. Widths are the
-  // per-column minimums.
+  // Widths are the per-column minimums; the table card scrolls when they don't fit.
   const columns: DataTableColumn<Group>[] = [
     {
       id: "idnum",
@@ -263,7 +259,6 @@ const IncidentsTable = ({
       // width and long titles wrap onto additional lines instead of widening
       // the column (which leaves leftover table width unfilled on wide screens).
       minWidth: 300,
-      collapsePriority: 8,
       thClassName: "pr-4",
       // Word-level wrapping only — NOT `overflow-wrap: anywhere`, which would drop
       // the min-content to one character. Titles wrap to as many lines as needed.
@@ -310,8 +305,6 @@ const IncidentsTable = ({
         </ColumnHeaderControls>
       ),
       minWidth: 275,
-      collapsePriority: 7,
-      noSpillover: true, // duration already shown in the expanded detail
       tdClassName: "whitespace-nowrap text-xs",
       cell: (inc) => {
         const tzStart = formatTimeZone(inc.incidentStartedAt);
@@ -369,7 +362,6 @@ const IncidentsTable = ({
           }
         />      ),
       minWidth: 160,
-      collapsePriority: 6,
       // Absorbs the table's leftover width so the ASN chips get more room than
       // their 160px minimum (others stay at `minWidth`). One `grow` per table.
       grow: true,
@@ -416,7 +408,6 @@ const IncidentsTable = ({
       ),
 
       minWidth: 240,
-      collapsePriority: 5,
       tdClassName: "whitespace-nowrap",
       cell: (inc) => (
         <IncidentOverallStatus
@@ -435,8 +426,6 @@ const IncidentsTable = ({
         />
       ),
       minWidth: 85,
-      collapsePriority: 4,
-      noSpillover: true, // shown in the expanded detail metadata
       tdClassName: "whitespace-nowrap text-xs align-top",
       cell: (inc) => (
         coveragePercent(inc.directPopulationCoverageScore)
@@ -451,8 +440,6 @@ const IncidentsTable = ({
         />
       ),
       minWidth: 85,
-      collapsePriority: 3,
-      noSpillover: true,
       tdClassName: "whitespace-nowrap text-xs align-top",
       cell: (inc) => (
         coveragePercent(inc.indirectPopulationCoverageScore)
@@ -477,8 +464,6 @@ const IncidentsTable = ({
         />
       ),
       minWidth: 100,
-      collapsePriority: 2,
-      noSpillover: true, // shown in the expanded detail metadata
       cell: (inc) => <AlertsCount count={inc._reports?.length ?? 0} />,
     },
     {
@@ -509,8 +494,6 @@ const IncidentsTable = ({
         </ColumnHeaderControls>
       ),
       minWidth: 140,
-      collapsePriority: 1,
-      noSpillover: true, // shown in the expanded detail metadata
       cell: (inc) =>
         formatAssignedTo(inc) || (
           <span className="text-slate-500 dark:text-gray-400">—</span>

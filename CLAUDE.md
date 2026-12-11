@@ -82,7 +82,7 @@ The repo is **one Node project containing two largely separate apps** that share
 Index of `docs/claude/architecture/` (see Project docs above). These cover the following areas in more depth than the summary below:
 
 - `data-model-and-ui-terminology.md`: data model and the reports/incidents/groups UI vocabulary
-- `alerts-incidents-tables.md`: alerts and incidents table structure
+- `alerts-incidents-tables.md`: alerts, incidents and social media posts tables (shared `DataTable`, scroll model)
 - `api-configuration.md`: API configuration
 - `sources-and-feeds.md`: the Sources and Feeds settings page (connections + feeds per provider, connection pill palette, Provider→Source terminology) and IODA / Cloudflare / OONI feed configuration
 - `dashboard-triage-metrics.md`: dashboard triage-metrics card (Alerts & Social Media)

@@ -14,6 +14,7 @@ import { ALERT_MEDIA_OPTIONS, SOCIAL_MEDIA_OPTIONS } from "../../api/common";
 import ReportListItem from "./components/ReportListItem";
 import ReportsFilters from "./components/ReportsFilters";
 import ReportsTable from "./TableView/ReportsTable";
+import { getReportsView, viewStorageKey, type ReportsViewMode } from "./reportsView";
 import ReportsCompareModal from "./TableView/ReportsCompareModal";
 import Pagination from "../../components/Pagination";
 import AggieCheck from "../../components/AggieCheck";
@@ -33,10 +34,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 interface IProps { alerts: boolean }
 
-type ReportsViewMode = "list" | "table";
 type ReportsQueryStateWithView = ReportQueryState & { view?: ReportsViewMode };
 
-const VIEW_STORAGE_KEY = "alerts:view";
 // Max alerts that can be compared side-by-side at once (3×2 grid in the design).
 const MAX_COMPARE = 6;
 // The selection is kept in sessionStorage so it survives leaving the page (e.g.
@@ -77,16 +76,7 @@ const AllReportsList = ({ alerts }: IProps) => {
   const { searchParams, getAllParams, setParams, getParam } =
     useQueryParams<ReportsQueryStateWithView>();
 
-  // Table view is alerts-only; social posts keep the list.
-  const urlView = getParam("view");
-  const view: ReportsViewMode =
-    !alerts
-      ? "list"
-      : urlView === "table" || urlView === "list"
-      ? urlView
-      : localStorage.getItem(VIEW_STORAGE_KEY) === "table"
-      ? "table"
-      : "list";
+  const view = getReportsView(alerts, getParam("view"));
 
   const platformOptions: string[] = [
     ...(alerts ? ALERT_MEDIA_OPTIONS : SOCIAL_MEDIA_OPTIONS),
@@ -315,7 +305,7 @@ const AllReportsList = ({ alerts }: IProps) => {
     navigate({ pathname: `${id}`, search: searchParams.toString() });
   }
 
-  const viewToggle = alerts ? (
+  const viewToggle = (
     <div className='flex items-center gap-2'>
       <div
         role='group'
@@ -332,7 +322,7 @@ const AllReportsList = ({ alerts }: IProps) => {
           }`}
           aria-pressed={view === "list"}
           onClick={() => {
-            localStorage.setItem(VIEW_STORAGE_KEY, "list");
+            localStorage.setItem(viewStorageKey(alerts), "list");
             setParams({ view: undefined });
           }}
         >
@@ -348,7 +338,7 @@ const AllReportsList = ({ alerts }: IProps) => {
           }`}
           aria-pressed={view === "table"}
           onClick={() => {
-            localStorage.setItem(VIEW_STORAGE_KEY, "table");
+            localStorage.setItem(viewStorageKey(alerts), "table");
             // If a report detail is open (list view's right panel = the
             // /alerts/:id route), drop the :id so it doesn't re-render as a
             // slide-over drawer in table view. Otherwise just flip the param.
@@ -367,17 +357,19 @@ const AllReportsList = ({ alerts }: IProps) => {
           Table
         </AggieButton>
       </div>
-      <CompareToolbar
-        active={compareMode}
-        count={multiSelect.selection.length}
-        noun='alert'
-        onToggle={toggleCompareMode}
-        onCompare={() => setCompareOpen(true)}
-        onClear={() => multiSelect.set([])}
-        max={MAX_COMPARE}
-      />
+      {alerts && (
+        <CompareToolbar
+          active={compareMode}
+          count={multiSelect.selection.length}
+          noun='alert'
+          onToggle={toggleCompareMode}
+          onCompare={() => setCompareOpen(true)}
+          onClear={() => multiSelect.set([])}
+          max={MAX_COMPARE}
+        />
+      )}
     </div>
-  ) : undefined;
+  );
 
   useEffect(() => {
     if (!shouldResetSocialFilters) return;
@@ -390,11 +382,10 @@ const AllReportsList = ({ alerts }: IProps) => {
     });
   }, [currentMedia, setParams, shouldClearMedia, shouldResetSocialFilters]);
 
-  // The filters bar is sticky at the top of the page scroller; the table below
-  // now flows with the page (no inner scroll box), so its sticky header must
-  // park just beneath the bar. The bar's height is dynamic (grows in
-  // select/compare mode, wraps when narrow), so measure it and publish it as
-  // the `--dt-sticky-top` CSS var that DataTable's header reads.
+  // The filters bar is sticky at the top of the page scroller. DataTable caps
+  // its scrolling card to the page height left below the bar. The bar's height
+  // is dynamic (grows in select/compare mode, wraps when narrow), so measure it
+  // and publish it as the `--dt-sticky-top` CSS var that DataTable reads.
   const { ref: filtersRef, height: filtersHeight } =
     useMeasuredHeight<HTMLDivElement>();
 
@@ -477,24 +468,23 @@ const AllReportsList = ({ alerts }: IProps) => {
             />
           </div>
         )}
-        {alerts && (
-          <div className='flex flex-wrap items-center gap-2 mt-2 text-xs font-medium'>
-            {viewToggle}
+        <div className='flex flex-wrap items-center gap-2 mt-2 text-xs font-medium'>
+          {viewToggle}
             {/* Shown with nothing selected, and when "Select all" put more than
                 MAX_COMPARE alerts into compare mode. */}
-            {compareMode &&
-              (multiSelect.selection.length === 0 ||
-                multiSelect.selection.length > MAX_COMPARE) && (
-                <p className='text-amber-700 dark:text-amber-300'>
-                  Select up to {MAX_COMPARE} alerts to compare.
-                </p>
-              )}
-          </div>
-        )}
+          {compareMode &&
+            (multiSelect.selection.length === 0 ||
+              multiSelect.selection.length > MAX_COMPARE) && (
+              <p className='text-amber-700 dark:text-amber-300'>
+                Select up to {MAX_COMPARE} alerts to compare.
+              </p>
+            )}
+        </div>
       </div>
 
       {view === "table" ? (
         <ReportsTable
+          alerts={alerts}
           data={reports?.results ?? []}
           isLoading={isLoading}
           queryState={_.omit(getAllParams(apiSearchParams), "view") as ReportQueryState}

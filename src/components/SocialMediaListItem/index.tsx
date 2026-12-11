@@ -116,7 +116,7 @@ function twitterParsing(report: Report) {
   return data;
 }
 
-function renderAuthor(
+export function renderAuthor(
   type: ReturnType<typeof parseContentType>,
   report: Report
 ) {
@@ -133,7 +133,7 @@ function renderAuthor(
       return report.author;
   }
 }
-function renderImage(
+export function renderImage(
   type: ReturnType<typeof parseContentType>,
   report: Report
 ) {

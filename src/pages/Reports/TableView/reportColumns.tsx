@@ -4,13 +4,17 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faDotCircle,
   faExclamationTriangle,
+  faImages,
   faMinusCircle,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 
 import type { Report } from "../../../api/reports/types";
+import type { Tag } from "../../../api/tags/types";
 import { getGroup } from "../../../api/groups";
+import { getTags } from "../../../api/tags";
 import {
+  parseContentType,
   signalToNameColor,
   reportNetwork,
   SIGNAL_BADGE_BASE,
@@ -27,11 +31,17 @@ import type { ReportQueryState } from "../../../api/reports/types";
 import {
   ALERT_MEDIA_OPTIONS,
   DATA_SOURCE_OPTIONS,
+  SOCIAL_MEDIA_OPTIONS,
   providerLabel,
 } from "../../../api/common";
 import SocialMediaIcon from "../../../components/SocialMediaPost/SocialMediaIcon";
 import AggieToken from "../../../components/AggieToken";
 import DateTime from "../../../components/DateTime";
+import TagBadge from "../../../components/Tags/TagBadge";
+import {
+  renderAuthor,
+  renderImage,
+} from "../../../components/SocialMediaListItem";
 
 const dash = <span className='text-slate-500 dark:text-gray-400'>—</span>;
 
@@ -114,6 +124,43 @@ const SignalCell = ({ report }: { report: Report }) => {
   );
 };
 
+const AuthorCell = ({ report }: { report: Report }) => (
+  <span className='block truncate font-medium'>
+    {renderAuthor(parseContentType(report), report) || dash}
+  </span>
+);
+
+// Post text clamped to two lines, plus a media count when the post has images.
+const ContentCell = ({ report }: { report: Report }) => {
+  const { imagesCount } = renderImage(parseContentType(report), report);
+  return (
+    <div className='flex gap-2 items-start'>
+      <p className='line-clamp-2 min-w-0 grow'>{report.content || dash}</p>
+      {imagesCount > 0 && (
+        <span className='shrink-0 text-slate-500 dark:text-gray-400 whitespace-nowrap'>
+          <FontAwesomeIcon icon={faImages} /> {imagesCount}
+        </span>
+      )}
+    </div>
+  );
+};
+
+// Same tag lookup as SocialMediaListItem (shared ["tags"] cache).
+const TagsCell = ({ report }: { report: Report }) => {
+  const { data: allTags } = useQuery(["tags"], getTags, { staleTime: 40000 });
+  const tags = (report.smtcTags || [])
+    .map((id) => allTags?.find((t) => t._id === id))
+    .filter((tag): tag is Tag => !!tag);
+  if (!tags.length) return dash;
+  return (
+    <div className='flex flex-wrap gap-1'>
+      {tags.map((tag) => (
+        <TagBadge key={tag._id} tag={tag} />
+      ))}
+    </div>
+  );
+};
+
 // Linked-incident chip; fetches the group lazily like ReportListItem does.
 const IncidentCell = ({ report }: { report: Report }) => {
   const { data: incident } = useQuery(
@@ -146,10 +193,6 @@ const IncidentCell = ({ report }: { report: Report }) => {
   );
 };
 
-// Display order is fixed here; collapse order is encoded independently by
-// `collapsePriority` (higher = more persistent). As the table narrows, columns
-// collapse in this order: signal → status → Incident → date → ASN; platform has
-// no priority so it always stays. Widths are the per-column minimums.
 interface GroupOption {
   key: string;
   value: string;
@@ -164,7 +207,12 @@ interface BuildReportColumnsOptions {
   locationsLoading: boolean;
   locationsError: boolean;
   groupOptions: GroupOption[];
+  /** Alerts table, or the social media posts table. */
+  alerts: boolean;
 }
+
+const ALERT_COLUMNS = ["platform", "status", "date", "source", "incident", "signal", "triage"];
+const SOCIAL_COLUMNS = ["platform", "author", "content", "date", "status", "triage", "incident", "tags"];
 
 const SORT_KEYS = {
   platform: ["ascPlatform", "descPlatform"],
@@ -181,6 +229,7 @@ export const buildReportColumns = ({
   locationsLoading,
   locationsError,
   groupOptions,
+  alerts,
 }: BuildReportColumnsOptions): DataTableColumn<Report>[] => {
   const sort = (field: keyof typeof SORT_KEYS) => {
     const [ascending, descending] = SORT_KEYS[field];
@@ -209,7 +258,7 @@ export const buildReportColumns = ({
           .split(",")
           .filter(Boolean);
 
-  return [
+  const columns: DataTableColumn<Report>[] = [
     {
       id: "platform",
       header: "Platform",
@@ -219,7 +268,7 @@ export const buildReportColumns = ({
           <FilterListBox
             headerStyle
             label="Platform"
-            options={[...ALERT_MEDIA_OPTIONS]}
+            options={[...(alerts ? ALERT_MEDIA_OPTIONS : SOCIAL_MEDIA_OPTIONS)]}
             value={selectedValues(query.media)}
             isMultiSelect
             getOptionLabel={providerLabel}
@@ -234,7 +283,6 @@ export const buildReportColumns = ({
       ),
       minWidth: 100,
       tdClassName: "whitespace-nowrap",
-      spilloverLabel: "Platform",
       cell: (report) => <PlatformCell report={report} />,
     },
     {
@@ -255,7 +303,6 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 170,
-      collapsePriority: 2,
       cell: (report) => <StatusCell report={report} />,
     },
     {
@@ -279,7 +326,6 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 200,
-      collapsePriority: 4,
       tdClassName: "whitespace-nowrap text-xs",
       cell: (report) => <DateTime dateString={report.authoredAt} />,
     },
@@ -323,7 +369,6 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 325,
-      collapsePriority: 5,
       cell: (report) => <NetworkCell report={report} />,
     },
     {
@@ -342,8 +387,7 @@ export const buildReportColumns = ({
         />
       ),
       minWidth: 200,
-      collapsePriority: 3,
-      grow: true,
+      grow: alerts, // social posts: content grows instead
       cell: (report) => <IncidentCell report={report} />,
     },
     {
@@ -368,8 +412,6 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 120,
-      collapsePriority: 1,
-      noSpillover: true, // signal already shown by the IODA badge in the expanded detail
       cell: (report) => <SignalCell report={report} />,
     },
     {
@@ -403,9 +445,28 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 130,
-      collapsePriority: 2,
-      spilloverLabel: "Triage",
       cell: (report) => <TriageCell report={report} />,
     },
+    {
+      id: "author",
+      header: "Author",
+      minWidth: 160,
+      cell: (report) => <AuthorCell report={report} />,
+    },
+    {
+      id: "content",
+      header: "Content",
+      minWidth: 360,
+      grow: true,
+      cell: (report) => <ContentCell report={report} />,
+    },
+    {
+      id: "tags",
+      header: "Tags",
+      minWidth: 180,
+      cell: (report) => <TagsCell report={report} />,
+    },
   ];
+  const order = alerts ? ALERT_COLUMNS : SOCIAL_COLUMNS;
+  return order.map((id) => columns.find((c) => c.id === id)!);
 };
