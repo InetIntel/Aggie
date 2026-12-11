@@ -207,6 +207,8 @@ function evaluateRun({ summary, baseline = {}, measurementOngoing = true, th }) 
   if (summary.probesReported >= th.minProbes && summary.failCount / summary.probesReported >= th.failureRate) {
     reasons.push({ kind: 'high_failure', failed: summary.failCount, reported: summary.probesReported });
   }
+  const certReason = invalidCertificates(summary.invalidCount, summary.okCount, th.minProbes, th);
+  if (certReason) reasons.push(certReason);
   if (summary.type === 'ping' && baseline.rtt && typeof summary.medianRtt === 'number'
     && summary.medianRtt > baseline.rtt * th.rttFactor && summary.medianRtt > baseline.rtt + th.rttFloorMs) {
     reasons.push({ kind: 'rtt_spike', rtt: summary.medianRtt, baseline: baseline.rtt });
@@ -215,17 +217,24 @@ function evaluateRun({ summary, baseline = {}, measurementOngoing = true, th }) 
 
   summary.asns.forEach((row) => {
     if (!row.asn || row.reported < th.minAsnProbes) return;
+    const asnReasons = [];
     const failed = row.reported - row.ok;
     if (failed / row.reported >= th.failureRate) {
-      alerts.push({
-        level: 'asn',
-        asn: row.asn,
-        kind: 'high_failure',
-        reasons: [{ kind: 'high_failure', failed, reported: row.reported }],
-      });
+      asnReasons.push({ kind: 'high_failure', failed, reported: row.reported });
+    }
+    const asnCert = invalidCertificates(row.invalid, row.ok, th.minAsnProbes, th);
+    if (asnCert) asnReasons.push(asnCert);
+    if (asnReasons.length) {
+      alerts.push({ level: 'asn', asn: row.asn, kind: asnReasons[0].kind, reasons: asnReasons });
     }
   });
   return alerts;
+}
+
+// SSL runs only: too many of the probes that got a certificate got a bad one.
+function invalidCertificates(invalid, received, minProbes, th) {
+  if (!invalid || received < minProbes || invalid / received < th.failureRate) return null;
+  return { kind: 'invalid_cert', invalid, received };
 }
 
 // An open alert closes once it hasn't fired for neededMs, counted from the last time it did.

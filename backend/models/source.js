@@ -52,7 +52,7 @@ var sourceSchema = new mongoose.Schema({
       _id: false,
       label: { type: String },
       measurementId: { type: Number },
-      measurementType: { type: String, enum: ['ping', 'dns'] },
+      measurementType: { type: String, enum: ['ping', 'dns', 'sslcert', 'http', 'ntp'] },
       probeIds: { type: [Number], default: [] },
       af: { type: Number },
       target: { type: String },

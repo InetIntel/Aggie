@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decodeDnsAnswer, parsePing, parseDns, parseResults } = require('./atlasParse');
+const { X509Certificate } = require('crypto');
+const {
+  decodeDnsAnswer, parsePing, parseDns, parseResults, parseSslcert, parseHttp, parseNtp,
+} = require('./atlasParse');
+const certs = require('./fixtures/atlas-test-certs.json');
 
 // Builds a DNS response packet for ioda.live with the given rcode and A records.
 function dnsPacket({ rcode = 0, answers = [] }) {
@@ -62,4 +66,55 @@ test('parseDns: all resolvers failing is a failed run', () => {
 test('parseResults drops rows without a probe or timestamp', () => {
   const rows = [{ prb_id: 1, timestamp: 1, rcvd: 1, sent: 1, avg: 5 }, { timestamp: 1 }, null];
   assert.equal(parseResults('ping', rows).length, 1);
+});
+
+const NOW = new Date('2026-12-02T12:20:00Z');
+const roots = [new X509Certificate(certs.root)];
+const sslRow = (extra) => ({ prb_id: 1, timestamp: NOW.getTime() / 1000, dst_name: 'www.example.com', rt: 100, ...extra });
+
+test('sslcert: a good chain has no problems', () => {
+  const obs = parseSslcert(sslRow({ cert: [certs.valid, certs.root] }), { roots });
+  assert.equal(obs.ok, true);
+  assert.deepEqual(obs.certProblems, []);
+});
+
+test('sslcert: each bad certificate is named', () => {
+  const problems = (chain) => parseSslcert(sslRow({ cert: chain }), { roots }).certProblems;
+  assert.deepEqual(problems([certs.expired, certs.root]), ['expired']);
+  assert.deepEqual(problems([certs.notyet, certs.root]), ['not_yet_valid']);
+  assert.deepEqual(problems([certs.wrongname, certs.root]), ['name_mismatch']);
+  assert.deepEqual(problems([certs.self]), ['self_signed']);
+});
+
+test('sslcert: a chain to a root nobody trusts is untrusted', () => {
+  const obs = parseSslcert(sslRow({ cert: [certs.valid, certs.root] }));
+  assert.deepEqual(obs.certProblems, ['untrusted']);
+});
+
+test('sslcert: an extra certificate in the chain does not make it untrusted', () => {
+  const obs = parseSslcert(sslRow({ cert: [certs.valid, certs.self, certs.root] }), { roots });
+  assert.deepEqual(obs.certProblems, []);
+});
+
+test('sslcert: no certificate is a failed probe', () => {
+  assert.equal(parseSslcert(sslRow({ err: 'connect: timeout' })).outcome, 'no_connection');
+  assert.equal(parseSslcert(sslRow({ alert: { level: 2, description: 40 } })).outcome, 'tls_alert');
+  assert.equal(parseSslcert(sslRow({ cert: ['not a certificate'] })).ok, false);
+});
+
+test('sslcert: no name check when the measurement targets an address', () => {
+  const obs = parseSslcert(sslRow({ dst_name: '192.0.2.20', cert: [certs.valid, certs.root] }), { roots });
+  assert.deepEqual(obs.certProblems, []);
+});
+
+test('http: an error status or no response is a failure', () => {
+  const parse = (entry) => parseHttp({ prb_id: 1, timestamp: 1, result: [entry] });
+  assert.equal(parse({ res: 301, rt: 12 }).ok, true);
+  assert.deepEqual([parse({ res: 403, rt: 12 }).ok, parse({ res: 403 }).outcome], [false, 'http403']);
+  assert.equal(parse({ err: 'timeout' }).outcome, 'noresponse');
+});
+
+test('ntp: round trip is converted from seconds', () => {
+  const obs = parseNtp({ prb_id: 1, timestamp: 1, result: [{ rtt: 0.05, offset: 0 }, { x: '*' }] });
+  assert.deepEqual([obs.ok, obs.rtt], [true, 50]);
 });

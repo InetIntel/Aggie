@@ -1,7 +1,12 @@
 'use strict';
 
+const net = require('net');
+const tls = require('tls');
+const { X509Certificate } = require('crypto');
+const { median } = require('./atlasSummary');
+
 // Turns raw Atlas results into one observation per probe run:
-//   { probeId, ts, ok, rtt, sent, rcvd, resolvers?, answers? }
+//   { probeId, ts, ok, rtt, ... }  plus fields that depend on the measurement type
 // ts is in seconds. rtt is in ms, or null when nothing came back.
 
 // ---- DNS packet (just enough to read the rcode and the A/AAAA answers) ----
@@ -101,11 +106,135 @@ function parseDns(row) {
   };
 }
 
-function parseResults(type, rows) {
-  const parse = type === 'dns' ? parseDns : parsePing;
-  return rows
-    .filter((row) => row && row.prb_id !== undefined && row.timestamp !== undefined)
-    .map(parse);
+// ---- HTTP ----
+
+function parseHttp(row) {
+  const entry = (Array.isArray(row.result) ? row.result[0] : null) || {};
+  const status = typeof entry.res === 'number' ? entry.res : null;
+  const ok = status !== null && status >= 200 && status < 400;
+  return {
+    probeId: row.prb_id,
+    ts: row.timestamp,
+    ok,
+    rtt: ok && typeof entry.rt === 'number' ? entry.rt : null,
+    outcome: status === null ? 'noresponse' : `http${status}`,
+  };
 }
 
-module.exports = { decodeDnsAnswer, parsePing, parseDns, parseResults };
+// ---- NTP ----
+
+function parseNtp(row) {
+  const replies = (Array.isArray(row.result) ? row.result : []).filter((r) => typeof r.rtt === 'number');
+  return {
+    probeId: row.prb_id,
+    ts: row.timestamp,
+    ok: replies.length > 0,
+    // Atlas gives NTP round trips in seconds.
+    rtt: replies.length ? median(replies.map((r) => r.rtt * 1000)) : null,
+  };
+}
+
+// ---- SSL certificate ----
+
+let defaultRoots = null;
+const systemRoots = () => {
+  if (!defaultRoots) defaultRoots = tls.rootCertificates.map((pem) => new X509Certificate(pem));
+  return defaultRoots;
+};
+
+const signedBy = (cert, issuer) => {
+  try {
+    return cert.checkIssued(issuer) && cert.verify(issuer.publicKey);
+  } catch (error) {
+    return false;
+  }
+};
+
+// True when the leaf leads to a trusted root through the other certificates sent.
+// Servers do not always send the chain in order, so the next issuer is looked up.
+function chainsToRoot(chain, roots) {
+  const unused = chain.slice(1);
+  let current = chain[0];
+  while (current) {
+    const cert = current;
+    if (roots.some((root) => root.fingerprint256 === cert.fingerprint256 || signedBy(cert, root))) return true;
+    const index = unused.findIndex((issuer) => signedBy(cert, issuer));
+    current = index === -1 ? null : unused.splice(index, 1)[0];
+  }
+  return false;
+}
+
+// Problems with the certificate a probe received, judged at the time it was received.
+function certificateProblems({ chain, host, ts, roots }) {
+  const leaf = chain[0];
+  const at = ts * 1000;
+  const problems = [];
+  if (at > Date.parse(leaf.validTo)) problems.push('expired');
+  if (at < Date.parse(leaf.validFrom)) problems.push('not_yet_valid');
+  // A measurement aimed at a bare address says nothing about which name to expect.
+  if (host && !net.isIP(host) && !leaf.checkHost(host)) problems.push('name_mismatch');
+  if (chain.length === 1 && signedBy(leaf, leaf)) problems.push('self_signed');
+  else if (!chainsToRoot(chain, roots)) problems.push('untrusted');
+  return problems;
+}
+
+// ok means a certificate came back. Whether it is a good one is in certProblems.
+function parseSslcert(row, { roots } = {}) {
+  const base = { probeId: row.prb_id, ts: row.timestamp };
+  const pems = Array.isArray(row.cert) ? row.cert : [];
+  if (!pems.length) {
+    return { ...base, ok: false, rtt: null, outcome: row.alert ? 'tls_alert' : 'no_connection' };
+  }
+  let chain;
+  try {
+    chain = pems.map((pem) => new X509Certificate(pem));
+  } catch (error) {
+    return { ...base, ok: false, rtt: null, outcome: 'unreadable_certificate' };
+  }
+  const leaf = chain[0];
+  const problems = certificateProblems({
+    chain, host: row.dst_name, ts: row.timestamp, roots: roots || systemRoots(),
+  });
+  return {
+    ...base,
+    ok: true,
+    rtt: typeof row.rt === 'number' ? row.rt : null,
+    outcome: problems.length ? 'invalid_certificate' : 'ok',
+    certProblems: problems,
+    cert: {
+      fingerprint: leaf.fingerprint256,
+      subject: String(leaf.subject || '').replace(/\n/g, ', '),
+      issuer: String(leaf.issuer || '').replace(/\n/g, ', '),
+      validTo: Number.isNaN(Date.parse(leaf.validTo)) ? null : new Date(leaf.validTo).toISOString(),
+    },
+  };
+}
+
+// What a measurement points at. DNS is named by the query, ping by address, the rest by host.
+function targetOf(meta) {
+  if (meta.type === 'dns') return meta.query_argument;
+  if (meta.type === 'ping') return meta.target_ip || meta.target;
+  return meta.target || meta.target_ip;
+}
+
+const PARSERS = {
+  ping: parsePing,
+  dns: parseDns,
+  sslcert: parseSslcert,
+  http: parseHttp,
+  ntp: parseNtp,
+};
+
+// The measurement types a feed can follow.
+const MEASUREMENT_TYPES = Object.keys(PARSERS);
+
+function parseResults(type, rows, options) {
+  const parse = PARSERS[type] || parsePing;
+  return rows
+    .filter((row) => row && row.prb_id !== undefined && row.timestamp !== undefined)
+    .map((row) => parse(row, options));
+}
+
+module.exports = {
+  MEASUREMENT_TYPES, decodeDnsAnswer, parsePing, parseDns, parseHttp, parseNtp, parseSslcert, parseResults, targetOf,
+};

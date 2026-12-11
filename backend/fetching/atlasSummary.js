@@ -77,6 +77,33 @@ function summarizeBucket({ observations, probes = new Map(), type }) {
     summary.expectedAnswer = answers.length ? answers[0].address : null;
     summary.differentAnswers = answers.slice(1);
   }
+
+  if (type === 'sslcert') {
+    const invalid = (obs) => obs.ok && (obs.certProblems || []).length > 0;
+    const problems = {};
+    const certs = new Map();
+    perProbe.filter((obs) => obs.ok).forEach((obs) => {
+      (obs.certProblems || []).forEach((name) => { problems[name] = (problems[name] || 0) + 1; });
+      if (!obs.cert) return;
+      const seen = certs.get(obs.cert.fingerprint) || { ...obs.cert, problems: obs.certProblems || [], count: 0 };
+      seen.count += 1;
+      certs.set(obs.cert.fingerprint, seen);
+    });
+    summary.invalidCount = perProbe.filter(invalid).length;
+    summary.certProblems = problems;
+    summary.certs = [...certs.values()].sort((a, b) => b.count - a.count).slice(0, 5);
+    summary.asns.forEach((row) => {
+      row.invalid = perProbe
+        .filter((obs) => invalid(obs) && ((probes.get(obs.probeId) || {}).asn || null) === row.asn)
+        .length;
+    });
+  }
+
+  if (type === 'sslcert' || type === 'http') {
+    const outcomes = {};
+    perProbe.forEach((obs) => { outcomes[obs.outcome] = (outcomes[obs.outcome] || 0) + 1; });
+    summary.outcomes = outcomes;
+  }
   return summary;
 }
 

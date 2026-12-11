@@ -11,6 +11,7 @@ const { getSourceAccessUser } = require('../utils/sourceAccessUser');
 const SUPPORTED_OONI_TESTS = require('../../config/models/ooniTests');
 const { cleanDomainList } = require('../../fetching/ooniAlerts');
 const atlasApi = require('../../fetching/atlasApi');
+const { MEASUREMENT_TYPES, targetOf } = require('../../fetching/atlasParse');
 const { validateThresholds } = require('../../fetching/atlasAlerts');
 const AtlasSeries = require('../../models/atlasSeries');
 
@@ -80,8 +81,9 @@ var normalizeAtlasMeasurements = function (body) {
     const probeIds = Array.isArray(row.probeIds)
       ? [...new Set(row.probeIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))].sort((a, b) => a - b)
       : [];
-    if (row.measurementType === 'dns' && probeIds.length) {
-      return 'DNS measurements are summarised for all probes; leave the probe IDs empty.';
+    const measurementType = MEASUREMENT_TYPES.includes(row.measurementType) ? row.measurementType : 'ping';
+    if (measurementType !== 'ping' && probeIds.length) {
+      return 'Only ping measurements can follow single probes; leave the probe IDs empty.';
     }
     if (measurementId !== null) {
       const key = measurementId + ':' + probeIds.join(',');
@@ -91,7 +93,7 @@ var normalizeAtlasMeasurements = function (body) {
     rows.push({
       label: String(row.label || '').trim().slice(0, 80),
       measurementId: measurementId === null ? undefined : measurementId,
-      measurementType: row.measurementType === 'dns' ? 'dns' : 'ping',
+      measurementType: measurementType,
       probeIds: probeIds,
       af: row.af === 4 || row.af === 6 ? row.af : undefined,
       target: row.target ? String(row.target).trim().slice(0, 255) : undefined,
@@ -489,9 +491,9 @@ exports.atlas_measurement_lookup = async (req, res) => {
     res.status(200).send({
       id: meta.id,
       type: meta.type,
-      supported: ['ping', 'dns'].includes(meta.type),
+      supported: MEASUREMENT_TYPES.includes(meta.type),
       af: meta.af || null,
-      target: meta.type === 'dns' ? meta.query_argument : (meta.target || meta.target_ip || null),
+      target: targetOf(meta) || null,
       description: meta.description || null,
       interval: meta.interval || null,
       status: meta.status ? meta.status.name : null,
@@ -564,6 +566,7 @@ exports.source_atlas_runs = async (req, res) => {
         bucketStart: raw.bucketStart,
         probesReported: raw.summary.probesReported,
         okCount: raw.summary.okCount,
+        invalidCount: raw.summary.invalidCount,
         successRate: raw.summary.successRate,
         medianRtt: raw.summary.medianRtt,
       };

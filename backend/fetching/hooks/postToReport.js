@@ -25,10 +25,12 @@ async function ensureOoniTag() {
 }
 
 const ATLAS_TAG_DESCRIPTIONS = {
-    'RIPE Atlas': 'RIPE Atlas measurement reports and alerts',
-    'RIPE Atlas Anchor': 'RIPE Atlas anchor round trip time and connectivity alerts',
-    'RIPE Atlas Ping': 'RIPE Atlas ping measurement runs and alerts',
-    'RIPE Atlas DNS': 'RIPE Atlas DNS measurement runs and alerts',
+    'Anchor': 'RIPE Atlas anchor round trip time and connectivity alerts',
+    'Ping': 'RIPE Atlas ping measurement runs and alerts',
+    'DNS': 'RIPE Atlas DNS measurement runs and alerts',
+    'SSL': 'RIPE Atlas SSL certificate runs and alerts',
+    'HTTP': 'RIPE Atlas HTTP runs and alerts',
+    'NTP': 'RIPE Atlas NTP runs and alerts',
 };
 
 async function ensureAtlasTags(names) {

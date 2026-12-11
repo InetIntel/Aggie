@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const AtlasChannel = require('./atlas');
+const { targetOf } = require('../atlasParse');
 
 const H = 3600;
 const START = 1_700_000_000 - (1_700_000_000 % H); // a measurement that started on an hour boundary
@@ -385,4 +386,29 @@ test('anchor: a DNS row is read as DNS results, not as pings', async () => {
   const hours = await store.loadHours('s1', 'm5555', 7648, new Date(0), new Date(NOW_SEC * 1000));
   assert.ok(hours[0].ok > 0);
   assert.equal(hours[0].failed, 0);
+});
+
+test('every supported type keeps its own type in a saved row', () => {
+  const rows = AtlasChannel.normalizeRows(['ping', 'dns', 'sslcert', 'http', 'ntp', 'traceroute']
+    .map((measurementType, i) => ({ measurementId: i + 1, measurementType })));
+  assert.deepEqual(rows.map((r) => r.measurementType), ['ping', 'dns', 'sslcert', 'http', 'ntp', 'ping']);
+});
+
+test('SSL and HTTP targets are named by host, ping by address', () => {
+  const meta = { target: 'www.example.com', target_ip: '192.0.2.20' };
+  assert.equal(targetOf({ ...meta, type: 'sslcert' }), 'www.example.com');
+  assert.equal(targetOf({ ...meta, type: 'http' }), 'www.example.com');
+  assert.equal(targetOf({ ...meta, type: 'ping' }), '192.0.2.20');
+});
+
+test('a measurement that runs every 15 minutes has runs due, on a new feed and between polls', () => {
+  const meta = { start_time: START, interval: 900 };
+  const now = START + 100 * 900;
+  const fresh = new AtlasChannel({ sourceId: 's1', measurements: [], store: {} });
+  assert.ok(fresh.planBuckets(meta, now).length >= 2);
+  const polled = new AtlasChannel({ sourceId: 's1', measurements: [], store: {}, lastTimestamp: new Date((now - 900) * 1000) });
+  const due = polled.planBuckets(meta, now);
+  // The newest run that became ready since the last poll is included.
+  assert.equal(due[due.length - 1], Math.floor((now - 45 * 60 - START) / 900));
+  assert.ok(due.length >= 2);
 });

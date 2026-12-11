@@ -1,7 +1,7 @@
 'use strict';
 
 // RIPE Atlas channel. A feed is a list of measurement rows of two kinds:
-//  - no probeIds: an all-probe measurement (ping or DNS run by many probes). Each finished
+//  - no probeIds: an all-probe measurement (ping, DNS, SSL certificate, HTTP or NTP). Each finished
 //    run becomes a summary report, and a run that breaks a rule also raises an alert.
 //  - with probeIds: a series for those probes (an anchor). Results are kept as hourly
 //    roll-ups and an alert is raised per AS on an RTT spike, failing pings or a disconnect.
@@ -11,7 +11,7 @@ const { PollChannel } = require('downstream');
 const { default: SocialMediaPost } = require('downstream/build/builtin/post');
 const countries = require('i18n-iso-countries');
 const atlasApi = require('../atlasApi');
-const { parseResults } = require('../atlasParse');
+const { MEASUREMENT_TYPES, parseResults, targetOf } = require('../atlasParse');
 const { bucketBounds, summarizeBucket } = require('../atlasSummary');
 const { HOUR_MS, DAY_MS, hourStart, foldHourly, buildChart } = require('../atlasSeries');
 const {
@@ -59,7 +59,7 @@ function normalizeRows(measurements) {
     rows.push({
       label: raw.label || `Measurement ${measurementId}`,
       measurementId,
-      measurementType: raw.measurementType === 'dns' ? 'dns' : 'ping',
+      measurementType: MEASUREMENT_TYPES.includes(raw.measurementType) ? raw.measurementType : 'ping',
       probeIds,
       af: raw.af || null,
       target: raw.target || null,
@@ -69,12 +69,28 @@ function normalizeRows(measurements) {
   return rows;
 }
 
-const measurementPhrase = (type, target) => (type === 'dns' ? `DNS lookup of ${target}` : `ping to ${target}`);
+const TYPE_TEXT = {
+  ping: { noun: 'ping to', ok: 'got a reply', fail: 'got no reply', rtt: 'median round trip' },
+  dns: { noun: 'DNS lookup of', ok: 'resolved it', fail: 'could not resolve it', rtt: 'median answer time' },
+  sslcert: { noun: 'SSL certificate check of', ok: 'got a certificate', fail: 'could not get a certificate', rtt: 'median connection time' },
+  http: { noun: 'HTTP request to', ok: 'got a successful response', fail: 'got no successful response', rtt: 'median response time' },
+  ntp: { noun: 'NTP query to', ok: 'got a time reply', fail: 'got no time reply', rtt: 'median round trip' },
+};
+
+const CERT_PROBLEM_TEXT = {
+  expired: 'expired',
+  not_yet_valid: 'not valid yet',
+  name_mismatch: 'wrong name',
+  self_signed: 'self-signed',
+  untrusted: 'untrusted issuer',
+};
+
+const measurementPhrase = (type, target) => `${TYPE_TEXT[type].noun} ${target}`;
 
 const ms = (value) => `${Math.round(value)} ms`;
 
 // No times in the text; the UI formats them for each viewer.
-function describeRunAlert({ type, target, countryName, scope }) {
+function describeRunAlert({ type, target, countryName, scope, certProblems = {} }) {
   const noun = measurementPhrase(type, target);
   const where = scope.level === 'asn' ? `AS${scope.asn}` : countryName;
   const main = scope.reasons[0];
@@ -83,18 +99,28 @@ function describeRunAlert({ type, target, countryName, scope }) {
     return `RIPE Atlas ${noun}: only ${main.reported} probes in ${where} reported results, usually about ${Math.round(main.expected)}`;
   }
   if (main.kind === 'rtt_spike') {
-    return `RIPE Atlas ${noun}: median round trip in ${where} rose to ${ms(main.rtt)}, usually about ${ms(main.baseline)}`;
+    return `RIPE Atlas ${noun}: ${TYPE_TEXT[type].rtt} in ${where} rose to ${ms(main.rtt)}, usually about ${ms(main.baseline)}`;
   }
-  const verb = type === 'dns' ? 'could not resolve it' : 'got no reply';
-  return `RIPE Atlas ${noun}: ${main.failed} of ${main.reported} probes in ${where} ${verb}`;
+  if (main.kind === 'invalid_cert') {
+    // The problem list covers the whole run, so it is left out of a single network's alert.
+    const names = scope.level === 'asn' ? [] : Object.keys(certProblems).map((p) => CERT_PROBLEM_TEXT[p] || p);
+    const why = names.length ? ` (${names.join(', ')})` : '';
+    return `RIPE Atlas ${noun}: ${main.invalid} of ${main.received} probes in ${where} received an invalid certificate${why}`;
+  }
+  return `RIPE Atlas ${noun}: ${main.failed} of ${main.reported} probes in ${where} ${TYPE_TEXT[type].fail}`;
 }
 
 function describeRunSummary({ type, target, countryName, summary }) {
   const noun = measurementPhrase(type, target);
   if (summary.probesReported === 0) return `RIPE Atlas ${noun}: no probes in ${countryName} reported results`;
-  const verb = type === 'dns' ? 'resolved it' : 'got a reply';
+  const verb = TYPE_TEXT[type].ok;
   const pct = Math.round((summary.okCount / summary.probesReported) * 100);
   return `RIPE Atlas ${noun}: ${summary.okCount} of ${summary.probesReported} probes in ${countryName} ${verb} (${pct}%)`;
+}
+
+function otherTargets(list) {
+  if (list.length < 2) return '';
+  return ` and ${list.length - 1} other target${list.length > 2 ? 's' : ''}`;
 }
 
 function describeAnchorAlert({ asn, evaluation }) {
@@ -104,11 +130,11 @@ function describeAnchorAlert({ asn, evaluation }) {
   if (evaluation.kind === 'rtt_spike') {
     const spikes = evaluation.affected.filter((a) => a.spike).sort((a, b) => b.spike.factor - a.spike.factor);
     const top = spikes[0];
-    const more = spikes.length > 1 ? ` and ${spikes.length - 1} other target${spikes.length > 2 ? 's' : ''}` : '';
-    return `${head}: RTT up to ${ms(top.spike.peak)} on ${top.label}${more}, ${top.spike.factor.toFixed(1)}x the usual ${ms(top.spike.baseline)}`;
+    return `${head}: RTT up to ${ms(top.spike.peak)} on ${top.label}${otherTargets(spikes)}, ${top.spike.factor.toFixed(1)}x the usual ${ms(top.spike.baseline)}`;
   }
-  const worst = evaluation.affected.filter((a) => a.failure).sort((a, b) => b.failure.failedShare - a.failure.failedShare)[0];
-  return `${head}: ${Math.round(worst.failure.failedShare * 100)}% of pings to ${worst.label} failed`;
+  const failures = evaluation.affected.filter((a) => a.failure).sort((a, b) => b.failure.failedShare - a.failure.failedShare);
+  const worst = failures[0];
+  return `${head}: ${Math.round(worst.failure.failedShare * 100)}% of pings to ${worst.label}${otherTargets(failures)} failed`;
 }
 
 function defaultStore() {
@@ -187,6 +213,7 @@ class AtlasChannel extends PollChannel {
     this.sourceId = sourceId;
     this.rows = normalizeRows(options.measurements);
     this.th = resolveThresholds(options.thresholds);
+    this.parseOptions = options.parseOptions;
     this.probeCC = (options.probeCC || PROBE_CC).toUpperCase();
     this.countryName = countries.getName(this.probeCC, 'en') || this.probeCC;
     this.watchedAsns = (options.asns || []).map(Number).filter((asn) => asn > 0);
@@ -265,7 +292,9 @@ class AtlasChannel extends PollChannel {
     const spread = meta.spread || 0;
     const last = Math.floor((nowSec - startTime - spread - RESULT_LAG_SECONDS) / interval);
     const lastSeenSec = this.lastTimestamp ? Math.floor(this.lastTimestamp.getTime() / 1000) : nowSec;
-    const fromSec = Math.min(lastSeenSec, nowSec - 2 * interval);
+    // Counted back from the runs that were ready then, not from the clock. Otherwise a
+    // measurement that runs more often than the result lag would never have a run due.
+    const fromSec = Math.min(lastSeenSec, nowSec - 2 * interval) - spread - RESULT_LAG_SECONDS;
     const maxBuckets = Math.min(Math.ceil(MAX_CATCH_UP_SECONDS / interval), MAX_RUNS_PER_POLL);
     const first = Math.max(0, Math.floor((fromSec - startTime) / interval), last - maxBuckets + 1);
     const buckets = [];
@@ -275,7 +304,7 @@ class AtlasChannel extends PollChannel {
 
   async pollSummaryRow(row, nowSec) {
     const meta = await this.api.fetchMeasurementMeta(row.measurementId);
-    if (!['ping', 'dns'].includes(meta.type)) {
+    if (!MEASUREMENT_TYPES.includes(meta.type)) {
       throw new Error(`measurement type "${meta.type}" is not supported`);
     }
     if (!meta.interval || !meta.start_time) return []; // one-off measurements have no runs to follow
@@ -290,7 +319,7 @@ class AtlasChannel extends PollChannel {
 
     const type = meta.type;
     const ongoing = !!(meta.status && meta.status.name === 'Ongoing');
-    const target = type === 'dns' ? meta.query_argument : (meta.target_ip || meta.target);
+    const target = targetOf(meta);
     const base = `atlas:${this.sourceId}:${row.measurementId}`;
     const posts = [];
 
@@ -301,7 +330,7 @@ class AtlasChannel extends PollChannel {
 
       const rows = await this.api.fetchResults(row.measurementId, { start, stop: end });
       const probes = await this.api.fetchProbes(rows.map((r) => r.prb_id));
-      const observations = parseResults(type, rows).filter((o) => this.inCountry(probes.get(o.probeId)));
+      const observations = parseResults(type, rows, this.parseOptions).filter((o) => this.inCountry(probes.get(o.probeId)));
       const summary = summarizeBucket({ observations, probes, type });
 
       const history = await this.store.recentSummaries(base, start, this.th.baselineRuns);
@@ -330,7 +359,9 @@ class AtlasChannel extends PollChannel {
       const key = scopeKey(scope.level, scope.asn);
       const existing = openByScope.get(key);
       openByScope.delete(key);
-      const text = describeRunAlert({ type, target, countryName: this.countryName, scope });
+      const text = describeRunAlert({
+        type, target, countryName: this.countryName, scope, certProblems: summary.certProblems,
+      });
       const decision = decideEpisode({ open: !!existing, firing: true });
       if (decision.action === 'update') {
         await this.store.updateReport(existing.guid, {
@@ -386,7 +417,7 @@ class AtlasChannel extends PollChannel {
         bucketEnd: end,
         interval: meta.interval,
         summary,
-        tagNames: this.tagNames(type === 'dns' ? 'dns' : 'ping'),
+        tagNames: this.tagNames(type),
       },
     });
     post.isOutageEvent = false;
@@ -421,7 +452,7 @@ class AtlasChannel extends PollChannel {
         reasons: scope.reasons,
         summary: compactSummary(summary),
         lastFiringMs: start * 1000,
-        tagNames: this.tagNames(type === 'dns' ? 'dns' : 'ping'),
+        tagNames: this.tagNames(type),
       },
     });
     this.applyOutageFields(post, { asnField, startMs: start * 1000 });
@@ -650,8 +681,15 @@ class AtlasChannel extends PollChannel {
   }
 
   tagNames(kind) {
-    const kindTag = { anchor: 'RIPE Atlas Anchor', ping: 'RIPE Atlas Ping', dns: 'RIPE Atlas DNS' }[kind];
-    return ['RIPE Atlas', kindTag].filter(Boolean);
+    const tag = {
+      anchor: 'Anchor',
+      ping: 'Ping',
+      dns: 'DNS',
+      sslcert: 'SSL',
+      http: 'HTTP',
+      ntp: 'NTP',
+    }[kind];
+    return tag ? [tag] : [];
   }
 
   applyOutageFields(post, { asnField, startMs }) {
