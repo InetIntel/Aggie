@@ -1,3 +1,5 @@
+import type { AtlasMeasurementType } from "../../api/sources/types";
+
 // What the RIPE Atlas channel stores on an alert at metadata.rawAPIResponse.
 
 // Hourly RTT per series, stored once when the alert is raised so viewing it never
@@ -33,7 +35,10 @@ export type AtlasKind =
   | "no_results"
   | "high_failure"
   | "low_participation"
+  | "invalid_cert"
   | "run_summary";
+
+export type AtlasRunType = AtlasMeasurementType;
 
 export interface AtlasRaw {
   kind: AtlasKind;
@@ -47,7 +52,7 @@ export interface AtlasRaw {
   sourceId?: string;
   target?: string;
   measurementId?: number;
-  measurementType?: "ping" | "dns";
+  measurementType?: AtlasRunType;
   reasons?: { kind: string; [key: string]: unknown }[];
   affected?: AtlasAffectedSeries[];
   links?: { overview: string; wellKnown: string; builtins4: string; builtins6: string };
@@ -66,11 +71,22 @@ export interface AtlasRaw {
     failCount: number;
     successRate: number | null;
     medianRtt: number | null;
-    asns: { asn: number | null; reported: number; ok: number }[];
+    asns: { asn: number | null; reported: number; ok: number; invalid?: number }[];
     failedProbes: { probeId: number; asn: number | null }[];
     resolverOutcomes?: Record<string, number>;
     answers?: { address: string; count: number }[];
     expectedAnswer?: string | null;
     differentAnswers?: { address: string; count: number }[];
+    outcomes?: Record<string, number>;
+    invalidCount?: number;
+    certProblems?: Record<string, number>;
+    certs?: {
+      fingerprint: string;
+      subject: string;
+      issuer: string;
+      validTo: string | null;
+      problems: string[];
+      count: number;
+    }[];
   };
 }

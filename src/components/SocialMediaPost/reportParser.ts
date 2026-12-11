@@ -212,6 +212,8 @@ export function atlasKindToNameColor(kind?: string): [string, string] {
       return ["No results", "bg-red-600"];
     case "high_failure":
       return ["Failures", "bg-[#1F78B4] dark:bg-[#1F78B4] dark:dark:saturate-[0.6]"];
+    case "invalid_cert":
+      return ["Invalid certificate", "bg-red-600"];
     case "low_participation":
       return ["Low participation", "bg-[#ED9B40] dark:bg-[#ED9B40] dark:dark:saturate-[0.6]"];
     default:

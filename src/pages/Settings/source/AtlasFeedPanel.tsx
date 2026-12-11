@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getAtlasRuns, getAtlasSeries } from "../../../api/sources";
-import type { AtlasSeriesHour, Source } from "../../../api/sources/types";
+import type { AtlasMeasurementType, AtlasSeriesHour, Source } from "../../../api/sources/types";
 import AtlasChart from "../../../components/SocialMediaPost/AtlasChart";
 import AtlasRunsChart from "../../../components/SocialMediaPost/AtlasRunsChart";
 import type { AtlasChartData } from "../../../components/SocialMediaPost/atlasTypes";
@@ -210,7 +210,7 @@ const AnchorPanel = ({ sourceId }: { sourceId: string }) => {
 };
 
 // All-probe rows: the most recent runs, from the saved summaries.
-const RunsPanel = ({ sourceId, rows }: { sourceId: string; rows: { label: string; measurementId?: number; measurementType: "ping" | "dns" }[] }) => {
+const RunsPanel = ({ sourceId, rows }: { sourceId: string; rows: { label: string; measurementId?: number; measurementType: AtlasMeasurementType }[] }) => {
   const { formatDateTime } = useFormatters();
   const { data, isLoading } = useQuery(["atlas-runs", sourceId], () => getAtlasRuns(sourceId), { staleTime: 60 * 1000 });
   if (isLoading) return <p className={`text-sm ${muted}`}>Loading recent runs…</p>;

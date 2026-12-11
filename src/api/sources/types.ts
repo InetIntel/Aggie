@@ -84,10 +84,12 @@ export interface ObservedAsn {
 
 // One row of a feed's measurement list. No probeIds means all probes in the
 // measurement (summarised per run); probeIds means a one-probe series (an anchor).
+export type AtlasMeasurementType = "ping" | "dns" | "sslcert" | "http" | "ntp";
+
 export interface AtlasMeasurementRow {
   label: string;
   measurementId?: number;
-  measurementType: "ping" | "dns";
+  measurementType: AtlasMeasurementType;
   probeIds: number[];
   af?: 4 | 6;
   target?: string;
@@ -136,12 +138,14 @@ export interface AtlasProbeLookup {
 
 export interface AtlasRun {
   measurementId: number;
-  measurementType: "ping" | "dns";
+  measurementType: AtlasMeasurementType;
   label: string;
   target: string;
   bucketStart: number; // seconds
   probesReported: number;
   okCount: number;
+  // SSL certificate runs: probes that got a certificate with a problem.
+  invalidCount?: number;
   successRate: number | null;
   medianRtt: number | null;
 }

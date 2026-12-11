@@ -4,8 +4,14 @@ import { faArrowDown, faArrowUp, faXmark } from "@fortawesome/free-solid-svg-ico
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { lookupAtlasMeasurement, lookupAtlasProbe } from "../../../api/sources";
-import type { AtlasMeasurementLookup, AtlasMeasurementRow, AtlasProbeLookup } from "../../../api/sources/types";
+import type {
+  AtlasMeasurementLookup,
+  AtlasMeasurementRow,
+  AtlasMeasurementType,
+  AtlasProbeLookup,
+} from "../../../api/sources/types";
 import { IODA_ROWS, IRAN_ANCHOR_PROBES, anchorRows, builtinRows } from "./atlasPresets";
+import { ATLAS_TYPE_NAMES } from "../../../components/SocialMediaPost/atlasText";
 
 // The measurements a feed watches. A row with probe IDs is an hourly series for those
 // probes (an anchor); a row without is summarised per run. Changes apply on save.
@@ -36,7 +42,9 @@ type Check = { state: "loading" } | { state: "error"; message: string } | { stat
 type ProbeCheck = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; info: AtlasProbeLookup };
 
 const checkSummary = (info: AtlasMeasurementLookup) => {
-  if (!info.supported) return `Type "${info.type}" is not supported yet (ping and DNS only).`;
+  if (!info.supported) {
+    return `Type "${info.type}" is not supported yet (${Object.values(ATLAS_TYPE_NAMES).join(", ")} only).`;
+  }
   const every = info.interval ? `every ${Math.round(info.interval / 60)} min` : "one-off";
   return `${info.type} to ${info.target ?? "?"}, ${every}, ${info.status ?? "status unknown"}${
     info.isOneOff ? " (one-off measurements have no runs to follow)" : ""
@@ -80,7 +88,13 @@ const AtlasMeasurementsField = () => {
       const info = await lookupAtlasMeasurement(row.measurementId);
       setChecks((c) => ({ ...c, [index]: { state: "ok", info } }));
       patch(index, {
-        ...(info.supported && (info.type === "ping" || info.type === "dns") ? { measurementType: info.type } : {}),
+        // Only ping can follow single probes, so other types drop any probe IDs.
+        ...(info.supported
+          ? {
+              measurementType: info.type as AtlasMeasurementType,
+              ...(info.type === "ping" ? {} : { probeIds: [] }),
+            }
+          : {}),
         target: info.target ?? row.target,
         af: (info.af === 4 || info.af === 6 ? info.af : row.af) as 4 | 6 | undefined,
         ...(fillLabel && info.target ? { label: `${info.target} (v${info.af ?? "?"})` } : {}),
@@ -220,13 +234,16 @@ const AtlasMeasurementsField = () => {
                   className={input}
                   value={row.measurementType}
                   onChange={(e) => {
-                    const measurementType = e.target.value as "ping" | "dns";
-                    // DNS runs are summarised over all probes, so they can't carry probe IDs.
-                    patch(index, { measurementType, ...(measurementType === "dns" ? { probeIds: [] } : {}) });
+                    const measurementType = e.target.value as AtlasMeasurementType;
+                    // Only ping can follow single probes; the others are summarised over all probes.
+                    patch(index, { measurementType, ...(measurementType === "ping" ? {} : { probeIds: [] }) });
                   }}
                 >
-                  <option value='ping'>Ping</option>
-                  <option value='dns'>DNS</option>
+                  {Object.entries(ATLAS_TYPE_NAMES).map(([value, name]) => (
+                    <option key={value} value={value}>
+                      {name}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className='col-span-2 flex flex-col gap-1 text-xs text-slate-600 sm:col-span-3 dark:text-gray-400'>
@@ -234,7 +251,7 @@ const AtlasMeasurementsField = () => {
                 <input
                   className={input}
                   value={probeText}
-                  disabled={row.measurementType === "dns"}
+                  disabled={row.measurementType !== "ping"}
                   onChange={(e) => setDrafts((d) => ({ ...d, [draftKey(index, "probes")]: e.target.value }))}
                   onBlur={() => {
                     patch(index, { probeIds: parseProbes(probeText) });
@@ -262,7 +279,10 @@ const AtlasMeasurementsField = () => {
                 {result?.state === "loading" && "Checking with RIPE Atlas…"}
                 {result?.state === "error" && result.message}
                 {result?.state === "ok" && checkSummary(result.info)}
-                {needsProbes(result, row) && " This measurement has no fixed list of probes, so add probe IDs."}
+                {needsProbes(result, row) &&
+                  (row.measurementType === "ping"
+                    ? " This measurement has no fixed list of probes, so add probe IDs."
+                    : " This measurement has no fixed list of up to 500 probes, so it cannot be followed.")}
               </p>
               <div className='flex shrink-0 gap-1'>
                 <button

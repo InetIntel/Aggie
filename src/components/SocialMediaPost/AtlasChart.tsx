@@ -111,7 +111,7 @@ const AtlasChart = ({ chart, height = 300, compact = false }: IProps) => {
                 x2={disconnectedFrom ? Math.min(alertEnd, chart.toMs) : alertEnd}
                 fill='#dc2626'
                 fillOpacity={0.12}
-                label={compact ? undefined : { value: "alert", fontSize: 11, fill: "#dc2626", position: "insideTopLeft" }}
+                label={compact ? undefined : { value: "alert", fontSize: 11, fill: "#dc2626", position: "insideTopRight" }}
               />
             )}
             {disconnectedFrom && (

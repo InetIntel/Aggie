@@ -9,6 +9,7 @@ import AtlasChart from "./AtlasChart";
 import AtlasRunsChart from "./AtlasRunsChart";
 import { useAtlasChart } from "./useAtlasChart";
 import { atlasKindToNameColor } from "./reportParser";
+import { ATLAS_TYPE_TEXT, certProblemText, outcomeText } from "./atlasText";
 import type { AtlasRaw } from "./atlasTypes";
 
 const label = "text-slate-500 dark:text-gray-400";
@@ -91,20 +92,69 @@ const NameResolution = ({ raw }: { raw: AtlasRaw }) => {
   );
 };
 
+// What came back from an SSL certificate run: the certificates seen and what is wrong with them.
+const Certificates = ({ raw }: { raw: AtlasRaw }) => {
+  const { formatDateTime } = useFormatters();
+  const certs = raw.summary?.certs ?? [];
+  if (!certs.length) return null;
+  return (
+    <div className={section}>
+      <p className={`${label} mb-1`}>Certificates received</p>
+      <div className='overflow-x-auto'>
+        <table className='w-full text-left'>
+          <thead className={label}>
+            <tr>
+              <th className='pr-3 font-normal'>Issued to</th>
+              <th className='pr-3 font-normal'>Issued by</th>
+              <th className='pr-3 font-normal'>Valid until</th>
+              <th className='pr-3 font-normal'>Probes</th>
+              <th className='font-normal'>Problems</th>
+            </tr>
+          </thead>
+          <tbody>
+            {certs.map((cert) => (
+              <tr key={cert.fingerprint} className='align-top' title={`SHA-256 ${cert.fingerprint}`}>
+                <td className='pr-3 break-all'>{cert.subject}</td>
+                <td className='pr-3 break-all'>{cert.issuer}</td>
+                <td className='pr-3'>{formatDateTime(cert.validTo, "Unknown")}</td>
+                <td className='pr-3'>{cert.count}</td>
+                <td className='font-medium'>
+                  {cert.problems.length ? cert.problems.map(certProblemText).join(", ") : "None"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
 // All-probe measurement runs and the alerts raised from them.
-const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
+const RunDetail = ({ raw, report }: { raw: AtlasRaw; report: Report }) => {
   const summary = raw.summary;
   const { formatDateTime } = useFormatters();
   if (!summary) return null;
   const usual = raw.reasons?.find((r) => typeof r.expected === "number")?.expected as number | undefined;
-  const isDns = raw.measurementType === "dns";
+  const type = raw.measurementType ?? "ping";
+  const text = ATLAS_TYPE_TEXT[type] ?? ATLAS_TYPE_TEXT.ping;
+  const isDns = type === "dns";
+  const slow = raw.reasons?.find((r) => r.kind === "rtt_spike");
+  const isAlert = raw.kind !== "run_summary";
+  const toSec = (value?: string | null) => (value ? Math.floor(new Date(value).getTime() / 1000) : undefined);
+  const alertFromSec = isAlert ? toSec(report.outageStartedAt) : undefined;
+  const alertToSec = isAlert && !report.isOutageOngoing ? toSec(report.outageEndedAt) : undefined;
+  // An alert's graph runs on past its first run, so the whole event is in view.
+  const chartEndSec = !isAlert
+    ? (raw.bucketStart ?? 0) + (raw.interval ?? 0)
+    : alertToSec === undefined ? undefined : alertToSec + 3 * 60 * 60;
   return (
     <>
       <dl className='grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-200 pt-3 text-sm dark:border-gray-700'>
         <Fact name='Measurement'>
           {raw.label} ({raw.measurementId})
         </Fact>
-        <Fact name={isDns ? "Name looked up" : "Address pinged"}>{raw.target ?? "—"}</Fact>
+        <Fact name={text.target}>{raw.target ?? "—"}</Fact>
         <Fact name='Run'>
           {raw.bucketStart ? formatDateTime(new Date(raw.bucketStart * 1000).toISOString()) : "—"}
         </Fact>
@@ -112,11 +162,12 @@ const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
           {summary.probesReported}
           {usual ? ` (usually about ${Math.round(usual)})` : ""}
         </Fact>
-        <Fact name={isDns ? "Resolved" : "Got a reply"}>
+        <Fact name={text.ok}>
           {summary.okCount} ({pct(summary.successRate)})
         </Fact>
-        <Fact name={isDns ? "Did not resolve" : "No reply"}>{summary.failCount}</Fact>
-        <Fact name={isDns ? "Fastest answer (median)" : "Round trip (median)"}>{ms(summary.medianRtt)}</Fact>
+        <Fact name={text.bad}>{summary.failCount}</Fact>
+        {type === "sslcert" && <Fact name='Invalid certificate'>{summary.invalidCount ?? 0}</Fact>}
+        <Fact name={text.time}>{ms(summary.medianRtt)}</Fact>
         {raw.measurementStatus && <Fact name='Measurement status'>{raw.measurementStatus}</Fact>}
       </dl>
 
@@ -125,8 +176,13 @@ const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
           <AtlasRunsChart
             sourceId={raw.sourceId}
             measurementId={raw.measurementId}
-            type={isDns ? "dns" : "ping"}
-            endSec={(raw.bucketStart ?? 0) + (raw.interval ?? 0)}
+            type={type}
+            endSec={chartEndSec}
+            showTime={!!slow}
+            showProbes={!slow || (raw.reasons?.length ?? 0) > 1}
+            usualMs={typeof slow?.baseline === "number" ? slow.baseline : undefined}
+            alertFromSec={alertFromSec}
+            alertToSec={alertToSec}
           />
         </div>
       )}
@@ -139,7 +195,8 @@ const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
               <tr>
                 <th className='pr-3 font-normal'>ASN</th>
                 <th className='pr-3 font-normal'>Probes</th>
-                <th className='font-normal'>{isDns ? "Resolved" : "Replied"}</th>
+                <th className='pr-3 font-normal'>{text.ok}</th>
+                {type === "sslcert" && <th className='font-normal'>Invalid certificate</th>}
               </tr>
             </thead>
             <tbody>
@@ -147,11 +204,25 @@ const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
                 <tr key={String(row.asn)}>
                   <td className='pr-3 font-medium'>{row.asn ? `AS${row.asn}` : "Unknown"}</td>
                   <td className='pr-3'>{row.reported}</td>
-                  <td>{row.ok}</td>
+                  <td className='pr-3'>{row.ok}</td>
+                  {type === "sslcert" && <td>{row.invalid ?? 0}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {type === "sslcert" && <Certificates raw={raw} />}
+
+      {summary.outcomes && (
+        <div className={section}>
+          <p className={`${label} mb-1`}>What the probes got</p>
+          <p>
+            {Object.entries(summary.outcomes)
+              .map(([outcome, count]) => `${outcomeText(outcome)}: ${count}`)
+              .join(", ")}
+          </p>
         </div>
       )}
 
@@ -160,7 +231,7 @@ const RunDetail = ({ raw }: { raw: AtlasRaw }) => {
           <p className={`${label} mb-1`}>What each resolver did</p>
           <p>
             {Object.entries(summary.resolverOutcomes)
-              .map(([outcome, count]) => `${outcome}: ${count}`)
+              .map(([outcome, count]) => `${outcome === "ok" ? "Answered" : outcomeText(outcome)}: ${count}`)
               .join(", ")}
           </p>
           {summary.answers && summary.answers.length > 0 && (
@@ -232,7 +303,7 @@ const AtlasEvent = ({ report }: { report: Report }) => {
       )}
 
       {isAnchor && <NameResolution raw={raw} />}
-      {!isAnchor && <RunDetail raw={raw} />}
+      {!isAnchor && <RunDetail raw={raw} report={report} />}
 
       <div className={`${section} flex flex-wrap gap-x-4 gap-y-1`}>
         {raw.links ? (
