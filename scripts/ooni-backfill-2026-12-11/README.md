@@ -70,6 +70,15 @@ mongodump --uri <db> --collection reports --out backup-before-ooni
 
 Step 6 on dev and step 4 on prod must come after the import.
 
+## Rename AS58224 to TCI
+
+Run on each server after the steps above, from the repo root of branch `user/skadukuntla3/ooni_tci_label`:
+
+```
+DATABASE_URL=<connection string> DATABASE_NAME=<database name> node backend/scripts/rename-ooni-network-58224.js
+DATABASE_URL=<connection string> DATABASE_NAME=<database name> node backend/scripts/rename-ooni-network-58224.js --apply
+```
+
 ## Check after the steps
 
 1. Run `db.reports.countDocuments({ _media: "ooni" })`. The result is 701 on both servers (dev 595 + 106, prod 593 + 108).
