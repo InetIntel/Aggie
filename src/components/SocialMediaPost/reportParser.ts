@@ -185,12 +185,41 @@ export const reportNetwork = (
       : "";
     return { asn, network: raw?.networkName ?? report.author ?? "", scope: "" };
   }
+  if (media === "atlas") {
+    const raw = report.metadata?.rawAPIResponse;
+    const asn = report.asn ? report.asn.toUpperCase() : "";
+    return {
+      asn,
+      network: raw?.networkName ?? (asn ? "" : raw?.label ?? ""),
+      scope: report.geoScope ?? "",
+    };
+  }
   return {
     asn: "",
     network: report._sourceNicknames?.[0] || report.author || "",
     scope: "",
   };
 };
+
+// RIPE Atlas alert kinds as a Signal badge label and colour.
+export function atlasKindToNameColor(kind?: string): [string, string] {
+  switch (kind) {
+    case "rtt_spike":
+      return ["RTT spike", "bg-[#ED9B40] dark:bg-[#ED9B40] dark:dark:saturate-[0.6]"];
+    case "disconnect":
+      return ["Disconnect", "bg-red-600"];
+    case "no_results":
+      return ["No results", "bg-red-600"];
+    case "high_failure":
+      return ["Failures", "bg-[#1F78B4] dark:bg-[#1F78B4] dark:dark:saturate-[0.6]"];
+    case "invalid_cert":
+      return ["Invalid certificate", "bg-red-600"];
+    case "low_participation":
+      return ["Low participation", "bg-[#ED9B40] dark:bg-[#ED9B40] dark:dark:saturate-[0.6]"];
+    default:
+      return ["", ""];
+  }
+}
 
 // OONI alerts link to the Measurement Aggregation chart for the alert's own
 // network, over the 30 days ending at the alert, so the viewer can see what

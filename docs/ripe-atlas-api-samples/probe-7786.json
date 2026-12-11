@@ -1,0 +1,89 @@
+{
+  "address_v4": "185.249.9.102",
+  "address_v6": "2a13:5ac0:40b::100",
+  "asn_v4": 49556,
+  "asn_v6": 49556,
+  "country_code": "IR",
+  "description": "Webdade",
+  "firmware_version": 5130,
+  "first_connected": 1784730306,
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      51.3915,
+      35.6905
+    ]
+  },
+  "id": 7786,
+  "is_anchor": true,
+  "is_public": true,
+  "last_connected": 1795194849,
+  "prefix_v4": "185.249.9.0/24",
+  "prefix_v6": "2a13:5ac0:400::/38",
+  "status": {
+    "id": 1,
+    "name": "Connected",
+    "since": "2026-11-18T06:32:28Z"
+  },
+  "status_since": 1794983548,
+  "tags": [
+    {
+      "name": "system: Anchor",
+      "slug": "system-anchor"
+    },
+    {
+      "name": "system: Resolves A Correctly",
+      "slug": "system-resolves-a-correctly"
+    },
+    {
+      "name": "system: Resolves AAAA Correctly",
+      "slug": "system-resolves-aaaa-correctly"
+    },
+    {
+      "name": "system: IPv4 Works",
+      "slug": "system-ipv4-works"
+    },
+    {
+      "name": "system: IPv6 Works",
+      "slug": "system-ipv6-works"
+    },
+    {
+      "name": "system: IPv4 Capable",
+      "slug": "system-ipv4-capable"
+    },
+    {
+      "name": "system: IPv6 Capable",
+      "slug": "system-ipv6-capable"
+    },
+    {
+      "name": "system: IPv6 Stable 30d",
+      "slug": "system-ipv6-stable-30d"
+    },
+    {
+      "name": "system: IPv6 Stable 1d",
+      "slug": "system-ipv6-stable-1d"
+    },
+    {
+      "name": "system: IPv4 Stable 30d",
+      "slug": "system-ipv4-stable-30d"
+    },
+    {
+      "name": "system: IPv4 Stable 90d",
+      "slug": "system-ipv4-stable-90d"
+    },
+    {
+      "name": "system: IPv6 Stable 90d",
+      "slug": "system-ipv6-stable-90d"
+    },
+    {
+      "name": "system: IPv4 Stable 1d",
+      "slug": "system-ipv4-stable-1d"
+    },
+    {
+      "name": "system: Virtual",
+      "slug": "system-virtual"
+    }
+  ],
+  "total_uptime": 10444058,
+  "type": "Probe"
+}

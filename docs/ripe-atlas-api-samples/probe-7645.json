@@ -1,0 +1,53 @@
+{
+  "address_v4": "80.244.7.34",
+  "address_v6": "2a13:5ac0:42::500",
+  "asn_v4": 49556,
+  "asn_v6": 49556,
+  "country_code": "IR",
+  "description": "Webdade",
+  "firmware_version": 5090,
+  "first_connected": 1762438856,
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      51.6695,
+      32.6495
+    ]
+  },
+  "id": 7645,
+  "is_anchor": true,
+  "is_public": true,
+  "last_connected": 1767898849,
+  "prefix_v4": "80.244.7.0/24",
+  "prefix_v6": "2a13:5ac0::/38",
+  "status": {
+    "id": 4,
+    "name": "Written Off",
+    "since": "2026-01-08T19:00:49Z"
+  },
+  "status_since": 1767898849,
+  "tags": [
+    {
+      "name": "system: Anchor",
+      "slug": "system-anchor"
+    },
+    {
+      "name": "system: IPv4 Capable",
+      "slug": "system-ipv4-capable"
+    },
+    {
+      "name": "system: IPv6 Capable",
+      "slug": "system-ipv6-capable"
+    },
+    {
+      "name": "system: Firewall problem suspected",
+      "slug": "system-firewall-problem-suspected"
+    },
+    {
+      "name": "system: Virtual",
+      "slug": "system-virtual"
+    }
+  ],
+  "total_uptime": 3732638,
+  "type": "Probe"
+}

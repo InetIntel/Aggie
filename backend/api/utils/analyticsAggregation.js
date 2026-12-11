@@ -25,6 +25,8 @@ const OONI_MATCH_WINDOW_MS = 24 * 60 * 60 * 1000;
 function buildOutageReportMatch(timeWindow) {
   return {
     isOutageEvent: true,
+    // RIPE Atlas alerts stay out of notable activity (they are still alerts).
+    _media: { $ne: 'atlas' },
     outageStartedAt: {
       $gte: timeWindow.rangeStartUtc,
       $lt: timeWindow.rangeEndUtc,

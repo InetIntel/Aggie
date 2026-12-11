@@ -12,6 +12,7 @@ import type { Report } from "../../../api/reports/types";
 import { getGroup } from "../../../api/groups";
 import {
   signalToNameColor,
+  atlasKindToNameColor,
   reportNetwork,
   SIGNAL_BADGE_BASE,
 } from "../../../components/SocialMediaPost/reportParser";
@@ -37,6 +38,9 @@ const dash = <span className='text-slate-500 dark:text-gray-400'>—</span>;
 
 // Raw datasource → human label + color, e.g. "bgp" → "BGP".
 export const reportSignal = (report: Report): [string, string] => {
+  if (report?._media?.[0] === "atlas") {
+    return atlasKindToNameColor(report?.metadata?.rawAPIResponse?.kind);
+  }
   const raw = report?.metadata?.rawAPIResponse?.rawEvent?.datasource;
   if (!raw) return ["", ""];
   return signalToNameColor(raw) as [string, string];

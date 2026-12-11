@@ -54,6 +54,7 @@ export const feedTypeLabel = (source?: Source): string => {
       return "Chats / Channels";
     case "ioda":
     case "cloudflare":
+    case "atlas":
       return "Country";
     case "ooni":
       return "Network ASNs";
@@ -157,6 +158,23 @@ export const getSourceConfigRows = (
           : "Default domain list",
       });
       break;
+    case "atlas": {
+      if (source.keywords)
+        rows.push({ label: "Country", value: countryLabel(source.keywords) });
+      const measurements = (source.atlasMeasurements || []).filter((m) => m.measurementId);
+      rows.push({
+        label: "Measurements",
+        value: measurements.length
+          ? measurements
+              .map((m) => `${m.label || "Measurement"} (${m.measurementId})`)
+              .join(", ")
+          : "None yet",
+        hint: "Rows with a probe are tracked as hourly series; rows without one are summarised per run.",
+      });
+      if (source.asns && source.asns.length)
+        rows.push({ label: "Watched ASNs", value: source.asns.map((a) => `AS${a}`).join(", ") });
+      break;
+    }
     default:
       break;
   }

@@ -1,0 +1,98 @@
+[
+  {
+    "fw": 5080,
+    "mver": "2.6.2",
+    "lts": 31,
+    "dst_name": "130.207.3.20",
+    "af": 4,
+    "dst_addr": "130.207.3.20",
+    "src_addr": "172.16.3.5",
+    "proto": "ICMP",
+    "ttl": 36,
+    "size": 48,
+    "result": [
+      {
+        "rtt": 174.928332
+      }
+    ],
+    "dup": 0,
+    "rcvd": 1,
+    "sent": 1,
+    "min": 174.928332,
+    "max": 174.928332,
+    "avg": 174.928332,
+    "msm_id": 231951518,
+    "prb_id": 1000617,
+    "timestamp": 1795184183,
+    "msm_name": "Ping",
+    "from": "45.94.254.3",
+    "type": "ping",
+    "group_id": 231951518,
+    "step": 7200,
+    "stored_timestamp": 1795184277
+  },
+  {
+    "fw": 5130,
+    "mver": "2.6.4",
+    "lts": 15,
+    "dst_name": "130.207.3.20",
+    "af": 4,
+    "dst_addr": "130.207.3.20",
+    "src_addr": "62.60.211.224",
+    "proto": "ICMP",
+    "ttl": 47,
+    "size": 48,
+    "result": [
+      {
+        "rtt": 203.931294
+      }
+    ],
+    "dup": 0,
+    "rcvd": 1,
+    "sent": 1,
+    "min": 203.931294,
+    "max": 203.931294,
+    "avg": 203.931294,
+    "msm_id": 231951518,
+    "prb_id": 1000935,
+    "timestamp": 1795184198,
+    "msm_name": "Ping",
+    "from": "62.60.211.224",
+    "type": "ping",
+    "group_id": 231951518,
+    "step": 7200,
+    "stored_timestamp": 1795184235
+  },
+  {
+    "fw": 5130,
+    "mver": "2.6.4",
+    "lts": 56,
+    "dst_name": "130.207.3.20",
+    "af": 4,
+    "dst_addr": "130.207.3.20",
+    "src_addr": "62.60.207.74",
+    "proto": "ICMP",
+    "ttl": 47,
+    "size": 48,
+    "result": [
+      {
+        "rtt": 173.85524
+      }
+    ],
+    "dup": 0,
+    "rcvd": 1,
+    "sent": 1,
+    "min": 173.85524,
+    "max": 173.85524,
+    "avg": 173.85524,
+    "msm_id": 231951518,
+    "prb_id": 1001635,
+    "timestamp": 1795184211,
+    "msm_name": "Ping",
+    "from": "62.60.207.74",
+    "type": "ping",
+    "group_id": 231951518,
+    "step": 7200,
+    "stored_timestamp": 1795184329
+  }
+]

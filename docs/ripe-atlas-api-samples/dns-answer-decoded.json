@@ -1,0 +1,23 @@
+{
+  "note": "The abuf field is a base64 DNS packet. Aggie reads the response code and the A/AAAA answers from it.",
+  "answered": {
+    "probe": 1010472,
+    "resolver": "1.1.1.1",
+    "abuf": "KCaBgAABAAEAAAABBGlvZGEEbGl2ZQAAAQABwAwAAQABAAA4QAAExjEXkAAAKQTQAAAAAAAJAAMABWZyYTE1",
+    "decoded": {
+      "rcode": 0,
+      "answers": [
+        "198.49.23.144"
+      ]
+    }
+  },
+  "failed": {
+    "probe": 1008623,
+    "resolver": "127.0.0.11",
+    "abuf": "DXCBAgABAAAAAAAABGlvZGEEbGl2ZQAAAQAB",
+    "decoded": {
+      "rcode": 2,
+      "answers": []
+    }
+  }
+}

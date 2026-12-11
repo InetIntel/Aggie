@@ -11,6 +11,7 @@ import DateTime from "../../../components/DateTime";
 import SocialMediaIcon from "../../../components/SocialMediaPost/SocialMediaIcon";
 import {
   signalToNameColor,
+  atlasKindToNameColor,
   resolveMediaUrl,
   isInlineSvg,
   reportLink,
@@ -45,13 +46,14 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
   const media = report._media?.[0];
   const raw = report?.metadata?.rawAPIResponse;
   const isOoni = media === "ooni";
-  const platformLabel = media === "cloudflare" ? "Cloudflare" : isOoni ? "OONI" : "IODA";
+  const isAtlas = media === "atlas";
+  const platformLabel = media === "cloudflare" ? "Cloudflare" : isOoni ? "OONI" : isAtlas ? "RIPE Atlas" : "IODA";
 
   // The reports LIST endpoint strips the chart (image key for legacy/Cloudflare, or the
   // IODA signal series) to keep payloads small, so both are absent on the report objects
   // fed into the compare modal. The hooks lazily fetch the full report per card. OONI has
   // no image/series of its own, so skip that fetch entirely for it.
-  const image = useReportChartImage(report, !isOoni);
+  const image = useReportChartImage(report, !isOoni && !isAtlas);
   const chartSeries = useReportChartSeries(report);
 
   const start = formatDateTime(report?.authoredAt);
@@ -61,7 +63,15 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
   let signal: string;
   let bgColor: string;
 
-  if (isOoni) {
+  if (isAtlas) {
+    end = report?.outageEndedAt ? formatDateTime(report.outageEndedAt) : "Ongoing";
+    duration = report?.outageEndedAt
+      ? formatDuration(report?.outageStartedAt ?? report?.authoredAt, report.outageEndedAt) || "—"
+      : "—";
+    [signal, bgColor] = atlasKindToNameColor(raw?.kind);
+    signal = signal || "Atlas run";
+    bgColor = bgColor || "bg-slate-500";
+  } else if (isOoni) {
     end = formatDateTime(raw?.windowEnd);
     duration = "Rolling 24 hours";
     signal = "Zero Measurements";
@@ -86,7 +96,7 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
   // New IODA reports carry signal series → recharts. Otherwise the chart value is a
   // media-storage key (served at /media/<key>), a legacy inline SVG string, or an
   // absolute URL (Cloudflare). Branch on what's present.
-  const isIoda = media !== "cloudflare";
+  const isIoda = media !== "cloudflare" && !isAtlas;
   const outageStart: number | undefined = raw?.rawEvent?.start;
   const outageEnd: number | undefined =
     raw?.isOngoing || outageStart === undefined || raw?.rawEvent?.duration === undefined
@@ -95,7 +105,38 @@ const CompareCardBody = ({ report, fillWidth }: IProps) => {
   const hasChart = !!image || (isIoda && !!chartSeries?.series?.length);
 
   let chart: JSX.Element;
-  if (isOoni) {
+  if (isAtlas) {
+    const worst = (raw?.affected || [])[0];
+    chart = (
+      <dl className='grid w-full grid-cols-2 gap-3 text-sm'>
+        <div>
+          <dt className='text-slate-500 dark:text-gray-400'>Network</dt>
+          <dd className='font-semibold'>{raw?.networkName || report.asn?.toUpperCase() || raw?.label || "—"}</dd>
+        </div>
+        <div>
+          <dt className='text-slate-500 dark:text-gray-400'>ASN</dt>
+          <dd className='font-semibold'>{report.asn ? report.asn.toUpperCase() : "—"}</dd>
+        </div>
+        {worst?.peak ? (
+          <>
+            <div>
+              <dt className='text-slate-500 dark:text-gray-400'>{worst.label}</dt>
+              <dd className='font-semibold'>{Math.round(worst.peak)} ms</dd>
+            </div>
+            <div>
+              <dt className='text-slate-500 dark:text-gray-400'>Usual</dt>
+              <dd className='font-semibold'>{Math.round(worst.baseline)} ms</dd>
+            </div>
+          </>
+        ) : (
+          <div className='col-span-2'>
+            <dt className='text-slate-500 dark:text-gray-400'>Detail</dt>
+            <dd className='font-semibold'>{report.content}</dd>
+          </div>
+        )}
+      </dl>
+    );
+  } else if (isOoni) {
     const trigger = raw?.triggers?.[0];
     chart = (
       <dl className='grid w-full grid-cols-2 gap-3 text-sm'>

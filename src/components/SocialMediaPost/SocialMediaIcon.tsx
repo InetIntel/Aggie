@@ -7,6 +7,7 @@ import {
   type IconDefinition as BrandsDef,
 } from "@fortawesome/free-brands-svg-icons";
 import { faQuestionCircle } from "@fortawesome/free-regular-svg-icons";
+import { faSatelliteDish } from "@fortawesome/free-solid-svg-icons";
 import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import ooniLogo from "./ooni-logo.png";
 
@@ -24,6 +25,7 @@ const mediaIcons: Record<string, IconDefinition | BrandsDef> = {
   mastodon: faMastodon,
   ioda: faQuestionCircle,
   cloudflare: faCloudflare,
+  atlas: faSatelliteDish,
 };
 
 const SocialMediaIcon = ({

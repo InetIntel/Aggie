@@ -17,6 +17,7 @@ const TelegramBotChannel = require('./channels/telegramBot');
 const TelegramUserChannel = require('./channels/telegramUser');
 const MastodonChannel = require('./channels/mastodon');
 const OONIChannel = require('./channels/ooni');
+const AtlasChannel = require('./channels/atlas');
 
 // const { TwitterPageChannel, JunkipediaChannel } = builtin;
 
@@ -251,6 +252,17 @@ function createChannel(source) {
                         : undefined,
             };
             channel = new OONIChannel(options);
+            break;
+        case 'atlas':
+            options = {
+                ...options,
+                sourceId: _id,
+                probeCC: keywords,
+                asns: source.asns,
+                measurements: source.atlasMeasurements,
+                thresholds: source.atlasThresholds,
+            };
+            channel = new AtlasChannel(options);
             break;
         default:
     }

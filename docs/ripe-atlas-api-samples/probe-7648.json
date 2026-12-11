@@ -1,0 +1,73 @@
+{
+  "address_v4": "185.229.133.6",
+  "address_v6": "2a13:9540:0:41::2",
+  "asn_v4": 204203,
+  "asn_v6": 204203,
+  "country_code": "IR",
+  "description": "Sepehr-DataCenter",
+  "firmware_version": 5130,
+  "first_connected": 1762885323,
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      51.3295,
+      35.7215
+    ]
+  },
+  "id": 7648,
+  "is_anchor": true,
+  "is_public": true,
+  "last_connected": 1795194848,
+  "prefix_v4": "185.229.133.0/24",
+  "prefix_v6": "2a13:9540::/29",
+  "status": {
+    "id": 1,
+    "name": "Connected",
+    "since": "2026-11-18T19:14:14Z"
+  },
+  "status_since": 1795029254,
+  "tags": [
+    {
+      "name": "system: Anchor",
+      "slug": "system-anchor"
+    },
+    {
+      "name": "system: Resolves A Correctly",
+      "slug": "system-resolves-a-correctly"
+    },
+    {
+      "name": "system: Resolves AAAA Correctly",
+      "slug": "system-resolves-aaaa-correctly"
+    },
+    {
+      "name": "system: IPv4 Works",
+      "slug": "system-ipv4-works"
+    },
+    {
+      "name": "system: IPv6 Works",
+      "slug": "system-ipv6-works"
+    },
+    {
+      "name": "system: IPv4 Capable",
+      "slug": "system-ipv4-capable"
+    },
+    {
+      "name": "system: IPv6 Capable",
+      "slug": "system-ipv6-capable"
+    },
+    {
+      "name": "system: IPv6 Stable 1d",
+      "slug": "system-ipv6-stable-1d"
+    },
+    {
+      "name": "system: IPv4 Stable 1d",
+      "slug": "system-ipv4-stable-1d"
+    },
+    {
+      "name": "system: Virtual",
+      "slug": "system-virtual"
+    }
+  ],
+  "total_uptime": 19042557,
+  "type": "Probe"
+}

@@ -20,6 +20,9 @@ import type { Credential } from "../../../api/credentials/types";
 import { COUNTRY_OPTIONS } from "./countryOptions";
 import { OONI_TEST_OPTIONS } from "./ooniTests";
 import AsnChipInput from "./AsnChipInput";
+import AtlasMeasurementsField from "./AtlasMeasurementsField";
+import { DEFAULT_ATLAS_ROWS } from "./atlasPresets";
+import AtlasAlertSettingsFields from "./AtlasAlertSettingsFields";
 
 import {
   faChevronDown,
@@ -959,6 +962,71 @@ function onSubmit(data: any) {
     </FormikWithSchema>
   );
 
+  const atlasSchema = Yup.object().shape({
+    nickname: Yup.string().required("Feed name is required"),
+    keywords: Yup.string().required("Country is required"),
+    credentials: Yup.string().required(
+      "A connection is required to create a feed"
+    ),
+  });
+  type AtlasSchema = Yup.InferType<typeof atlasSchema>;
+  const atlasForm = (
+    <FormikWithSchema
+      initialValues={{
+        nickname: source?.nickname || "",
+        media: source?.media || "",
+        regex: source?.regex || "",
+        keywords: source?.keywords || "IR",
+        lists: source?.lists || "",
+        asns: source?.asns || [],
+        atlasMeasurements: source
+          ? source.atlasMeasurements || []
+          : DEFAULT_ATLAS_ROWS,
+        atlasThresholds: source?.atlasThresholds || {},
+        tags: source?.tags || "",
+        credentials: source?.credentials._id || "",
+        sourceURL: source?.url || "",
+        url: "",
+        ...sourceAccessInitialValues,
+      }}
+      schema={atlasSchema}
+      onSubmit={(values: AtlasSchema & Record<string, any>) => {
+        // Alert settings arrive as text from the inputs; send numbers, and nothing for blanks.
+        const thresholds: Record<string, number> = {};
+        Object.entries(values.atlasThresholds || {}).forEach(([key, value]) => {
+          if (value !== "" && value !== undefined && value !== null && !Number.isNaN(Number(value))) {
+            thresholds[key] = Number(value);
+          }
+        });
+        onSubmit({ ...values, atlasThresholds: thresholds });
+      }}
+      loading={isLoading}
+      onClose={onClose}
+    >
+      <SourceNameField />
+      <CredentialPickerField
+        label='Connection'
+        credentialsList={credentialsList}
+        allowMultiple={allowMultipleConnections}
+      />
+      <FormikCombobox
+        list={COUNTRY_OPTIONS}
+        label={"Country"}
+        name={"keywords"}
+      />
+      <AtlasMeasurementsField />
+      <AsnChipInput
+        name='asns'
+        format='array'
+        label='Watched ASNs (optional)'
+        placeholder='e.g. 204203, 39650'
+        hint='Leave empty to alert on every network the measurements cover. Add ASNs to raise alerts only for those networks.'
+      />
+      <AtlasAlertSettingsFields />
+      <SourceAccessPolicyFields teams={teams} />
+    </FormikWithSchema>
+  );
+
   const mastodonSchema = Yup.object().shape({
     nickname: Yup.string().required("Feed name is required"),
     credentials: Yup.string().required(
@@ -1186,6 +1254,7 @@ function onSubmit(data: any) {
       {credentialType === "ioda" && iodaForm}
       {credentialType === "cloudflare" && cloudflareForm}
       {credentialType === "ooni" && ooniForm}
+      {credentialType === "atlas" && atlasForm}
       {saveError && <AxiosErrorCard error={saveError} />}
       {saveSuccess && (
         <p className='mt-3 text-sm text-green-700' role='status'>
