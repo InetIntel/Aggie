@@ -1,7 +1,7 @@
 import { getIncidentCreationTeamIds } from "../../utils/permissions";
 import { usePermission } from "../../hooks/usePermission";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   faCircleMinus,
   faUsers,
@@ -77,8 +77,13 @@ const incidentSchema = Yup.object().shape({
     ),
   assignedTo: Yup.array().of(Yup.string()).optional().default([]),
   notes: Yup.string(),
-  incidentStartedAt: Yup.date(),
-  incidentEndedAt: Yup.date(),
+  // "" means "no date". Cast it to null so Yup does not reject it.
+  incidentStartedAt: Yup.date()
+    .nullable()
+    .transform((value, original) => (original === "" ? null : value)),
+  incidentEndedAt: Yup.date()
+    .nullable()
+    .transform((value, original) => (original === "" ? null : value)),
   impactedAsns: Yup.array().of(Yup.string()).optional().default([]),
   impactedGeoScopes: Yup.array().of(Yup.string()).optional().default([]),
   countryCodes: Yup.array().of(Yup.string()).default([]),
@@ -200,6 +205,74 @@ const IncidentAccessSummary = ({ editable, allowPublic, teams }: { editable: boo
   </>;
 };
 
+type ManualFlagName = "incidentStartedAtManual" | "incidentEndedAtManual";
+
+// An incident time field. When the time was set manually, it shows a
+// "Use alert time" button that sets the manual flag to false. The backend
+// then calculates the time from the member alerts again on save.
+const IncidentTimeField = ({
+  name,
+  flagName,
+  wasManual,
+  label,
+  icon,
+  clearable,
+  emptyText,
+}: {
+  name: "incidentStartedAt" | "incidentEndedAt";
+  flagName: ManualFlagName;
+  wasManual: boolean;
+  label: string;
+  icon: React.ComponentProps<typeof FormikDateTime>["icon"];
+  clearable?: boolean;
+  emptyText?: string;
+}) => {
+  const [flag, , flagHelpers] = useField<boolean>(flagName);
+  const resetPending = wasManual && flag.value === false;
+
+  let hint: React.ReactNode = null;
+  if (wasManual && !resetPending) {
+    hint = (
+      <p className="text-sm text-slate-500 dark:text-gray-500 ml-1">
+        {/* Set manually. Alert updates do not change it.{" "} */}
+        <button
+          type="button"
+          className="underline hover:text-slate-800 dark:hover:text-gray-200"
+          onClick={() => flagHelpers.setValue(false)}
+        >
+          Revert to default
+        </button>
+      </p>
+    );
+  } else if (resetPending) {
+    hint = (
+      <p className="text-sm text-slate-500 dark:text-gray-500 ml-1">
+        This time is calculated from the alerts when you save.{" "}
+        <button
+          type="button"
+          className="underline hover:text-slate-800 dark:hover:text-gray-200"
+          onClick={() => flagHelpers.setValue(true)}
+        >
+          Undo
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <FormikDateTime
+      name={name}
+      label={label}
+      icon={icon}
+      clearable={clearable}
+      emptyText={resetPending ? undefined : emptyText}
+      hint={hint}
+      // A manual change makes the time manual again.
+      onUserChange={() => flagHelpers.setValue(true)}
+    />
+  );
+};
+
 interface IProps {
   group?: Group;
   initialValues?: IncidentFormValues;
@@ -269,6 +342,8 @@ const CreateEditIncidentForm = ({
             initialValues?.incidentStartedAt || group?.incidentStartedAt || "",
           incidentEndedAt:
             initialValues?.incidentEndedAt || group?.incidentEndedAt || "",
+          incidentStartedAtManual: !!group?.incidentStartedAtManual,
+          incidentEndedAtManual: !!group?.incidentEndedAtManual,
           impactedAsns:
             initialValues?.impactedAsns || group?.impactedAsns || [],
           impactedGeoScopes:
@@ -284,10 +359,26 @@ const CreateEditIncidentForm = ({
             accessPolicyTeams,
             ...incidentValues
           } = values;
+          const {
+            incidentStartedAtManual,
+            incidentEndedAtManual,
+            ...timeValues
+          } = incidentValues;
           const payload: Partial<GroupEditableData> = {
-            ...incidentValues,
+            ...timeValues,
+            // Send null (not "") so the backend clears the date.
+            incidentStartedAt: incidentValues.incidentStartedAt || null,
+            incidentEndedAt: incidentValues.incidentEndedAt || null,
             _id: group?._id,
           };
+          // The backend sets a changed time as manual. Send false only to go
+          // back to the time calculated from the alerts.
+          if (group?.incidentStartedAtManual && incidentStartedAtManual === false) {
+            payload.incidentStartedAtManual = false;
+          }
+          if (group?.incidentEndedAtManual && incidentEndedAtManual === false) {
+            payload.incidentEndedAtManual = false;
+          }
 
           if (canManageIncidentAccess) {
             payload.accessPolicy = {
@@ -393,15 +484,21 @@ const CreateEditIncidentForm = ({
                 geoOptions?.map((g) => ({ key: g.key, value: g.value })) || []
               }
             />
-            <FormikDateTime
+            <IncidentTimeField
               name="incidentStartedAt"
+              flagName="incidentStartedAtManual"
+              wasManual={!!group?.incidentStartedAtManual}
               label="Incident Start Time (UTC)"
               icon={faBackwardStep}
             />
-            <FormikDateTime
+            <IncidentTimeField
               name="incidentEndedAt"
+              flagName="incidentEndedAtManual"
+              wasManual={!!group?.incidentEndedAtManual}
               label="Incident End Time (UTC)"
               icon={faForwardStep}
+              clearable
+              emptyText="No end time. The incident shows as ongoing."
             />
           </>
         )}

@@ -69,6 +69,10 @@ let schema = new mongoose.Schema({
   incidentStartedAt: {type: Date, index: true},
   incidentEndedAt: { type: Date, index: true },
   incidentDurationSeconds: { type: Number, default: null },
+  // true when a user set the time. The automatic calculation from member
+  // alerts (api/utils/incidentDuration.js) then does not change that time.
+  incidentStartedAtManual: { type: Boolean, default: false },
+  incidentEndedAtManual: { type: Boolean, default: false },
   impactedAsns: { type: [String], default:[] },
   impactedGeoScopes:{ type: [String], default:[] },
   tags: { type: [String], default: [] },

@@ -28,7 +28,7 @@ import { IncidentStatuses } from "../IncidentStatuses";
 import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
-import { formatDurationFromSeconds } from "../../../utils/format";
+import { formatIncidentDuration } from "../incidentDuration";
 import { useFormatters } from "../../../utils/useFormatters";
 import ImpactedAsnTable from "./ImpactedAsnTable";
 
@@ -332,9 +332,9 @@ const IncidentInfo = ({
           loading={isLoading}
           className='flex flex-wrap gap-x-2 gap-y-1 items-center '
         >
-          {typeof group?.incidentDurationSeconds === "number" && group.incidentDurationSeconds >= 0 ? (
+          {group && formatIncidentDuration(group) !== "Ongoing" ? (
             <p className='whitespace-pre-line max-w-prose text-black dark:text-gray-300'>
-              {formatDurationFromSeconds(group.incidentDurationSeconds)}
+              {formatIncidentDuration(group)}
             </p>
           ) : (
             <p className='italic text-slate-600 dark:text-gray-400'>Ongoing</p>

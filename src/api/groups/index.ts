@@ -93,7 +93,13 @@ export const newGroup = async (groupData: Partial<GroupEditableData>) => {
 };
 
 export const editGroup = async (group: Group | Partial<GroupEditableData>) => {
-  const updateValues = omitBy(group, (v) => isNil(v) || v === "");
+  // Keep null for the incident times: null means "clear this time".
+  const updateValues = omitBy(
+    group,
+    (v, key) =>
+      (isNil(v) || v === "") &&
+      !(v === null && (key === "incidentStartedAt" || key === "incidentEndedAt"))
+  );
 
   const { data } = await axios.put<Group>(
     "/api/group/" + group._id,

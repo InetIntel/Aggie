@@ -14,6 +14,19 @@ const { MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_SIZE } = require('../../config/mode
 const path = require('path');
 const { canViewIncident, canModifyIncidentWithScope } = require('../../access/incidentAccess');
 const { clearGroupFromReports } = require('../utils/reportGroupActions');
+const {
+  applyIncidentTimeBounds,
+  loadIncidentTimeReports,
+  manualTimeFlagsForCreate,
+} = require('../utils/incidentDuration');
+
+// The server sets these fields. The client cannot write them directly.
+const SERVER_MANAGED_TIME_FIELDS = [
+  'incidentDurationMs',
+  'incidentDurationSeconds',
+  'incidentStartedAtManual',
+  'incidentEndedAtManual',
+];
 
 exports.group_attachment_download = async (req, res) => {
   const filename = req.params.filename;
@@ -62,8 +75,10 @@ exports.group_attachment_download = async (req, res) => {
 };
 
 exports.group_create = (req, res) => {
-  req.body.creator = req.user;
-  Group.create(req.body, (err, group) => {
+  const body = _.omit(req.body, SERVER_MANAGED_TIME_FIELDS);
+  body.creator = req.user;
+  Object.assign(body, manualTimeFlagsForCreate(body));
+  Group.create(body, (err, group) => {
     if (err) {
       res.status(err.status).send(err.message);
     } else {
@@ -223,19 +238,22 @@ exports.group_update = async (req, res) => {
     const prevStartTs = getTimeOrNull(group.incidentStartedAt);
     const prevEndTs   = getTimeOrNull(group.incidentEndedAt);
 
-    const safeBody = _.omit(req.body, ['creator', 'incidentDurationMs']);
+    const safeBody = _.omit(req.body, ['creator', ...SERVER_MANAGED_TIME_FIELDS]);
     _.extend(group, safeBody);
 
-    const newStartTs = getTimeOrNull(group.incidentStartedAt);
-    const newEndTs   = getTimeOrNull(group.incidentEndedAt);
+    // A time the user changes becomes a manual time. The automatic calculation
+    // from member alerts then does not change it. To go back to the calculated
+    // time, the client sends incidentStartedAtManual / incidentEndedAtManual = false.
+    const updateManualFlag = (flag, prevTs, newTs) => {
+      if (req.body[flag] === false) group[flag] = false;
+      else if (newTs !== prevTs) group[flag] = true;
+    };
+    updateManualFlag('incidentStartedAtManual', prevStartTs, getTimeOrNull(group.incidentStartedAt));
+    updateManualFlag('incidentEndedAtManual', prevEndTs, getTimeOrNull(group.incidentEndedAt));
 
-    let durationSeconds = null;
-    if (newStartTs !== null && newEndTs !== null && newEndTs >= newStartTs) {
-      const durationMs = newEndTs - newStartTs;
-      durationSeconds = Math.floor(durationMs / 1000); 
-    }
-    
-    group.incidentDurationSeconds = durationSeconds;
+    // Fill the times that are not manual from the member alerts, and set the duration.
+    const reports = await loadIncidentTimeReports(group._reports);
+    applyIncidentTimeBounds(group, reports);
 
     const saved = await group.save();
     if (!saved) {

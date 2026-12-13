@@ -17,7 +17,7 @@ import { CoverageBadge, coveragePercent } from "../IncidentCoverage";
 import ImpactedAsnTable from "../Incident/ImpactedAsnTable";
 import GroupReportListItem from "../Incident/GroupReportListItem";
 import AsnChips from "./AsnChips";
-import { formatDurationFromSeconds } from "../../../utils/format";
+import { formatIncidentDuration } from "../incidentDuration";
 import { useFormatters } from "../../../utils/useFormatters";
 import { getUserDirectory } from "../../../api/users";
 import type { GroupSortBy } from "../../../api/common";
@@ -601,7 +601,7 @@ const IncidentsTable = ({
                   <strong className="text-teal-900 dark:text-teal-200 shrink-0">
                     Incident duration:
                   </strong>
-                  {formatDurationFromSeconds(inc.incidentDurationSeconds)}
+                  {formatIncidentDuration(inc)}
                 </div>
                 <div className="flex gap-1">
                   <strong className="text-teal-900 dark:text-teal-200 shrink-0">
