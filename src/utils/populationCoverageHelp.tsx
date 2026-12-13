@@ -33,11 +33,13 @@ export const DPC_HELP = <CoverageHelp text={`${COVERAGE_INTRO} ${DPC_TEXT}`} />;
 
 export const IPC_HELP = <CoverageHelp text={`${COVERAGE_INTRO} ${IPC_TEXT}`} />;
 
-export const DPC_TOTAL_HELP =
-  "This value is the sum of the DPC of all impacted ASNs in this incident.";
+export const DPC_TOTAL_HELP = (
+  <CoverageHelp text="This value is the sum of the DPC of all impacted ASNs in this incident." />
+);
 
-export const IPC_TOTAL_HELP =
-  "This value is the highest IPC of any one impacted ASN in this incident.";
+export const IPC_TOTAL_HELP = (
+  <CoverageHelp text="This value is the highest IPC of any one impacted ASN in this incident." />
+);
 
 export const DPC_TIMELINE_HELP = (
   <CoverageHelp
