@@ -48,19 +48,6 @@ export const monthLabel = (t: number, timeZone?: string) => zonedParts(t, timeZo
 
 export const yearLabel = (t: number, timeZone?: string) => zonedParts(t, timeZone).year;
 
-// "1 h 35 min", "3 d 4 h"
-export const formatDuration = (ms: number) => {
-  const totalMin = Math.max(0, Math.round(ms / 60000));
-  const days = Math.floor(totalMin / 1440);
-  const hours = Math.floor((totalMin % 1440) / 60);
-  const minutes = totalMin % 60;
-  const parts: string[] = [];
-  if (days) parts.push(`${days} d`);
-  if (hours) parts.push(`${hours} h`);
-  if (!days && (minutes || !hours)) parts.push(`${minutes} min`);
-  return parts.join(" ");
-};
-
 // ---------------------------------------------------------------------------
 // Population coverage tiers (the design uses two tiers split at 25%)
 // ---------------------------------------------------------------------------

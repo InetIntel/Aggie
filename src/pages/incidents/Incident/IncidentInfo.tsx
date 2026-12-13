@@ -28,7 +28,12 @@ import { IncidentStatuses } from "../IncidentStatuses";
 import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
-import { formatIncidentDuration } from "../incidentDuration";
+import {
+  formatIncidentDuration,
+  isDurationPlaceholder,
+  missingEndText,
+  missingStartText,
+} from "../../../utils/incidentTimes";
 import { useFormatters } from "../../../utils/useFormatters";
 import ImpactedAsnTable from "./ImpactedAsnTable";
 
@@ -318,7 +323,7 @@ const IncidentInfo = ({
         >
           {(group?.incidentStartedAt || group?.incidentEndedAt) ? (
             <p className='whitespace-pre-line max-w-prose text-black dark:text-gray-300'>
-              {formatDateTime(group?.incidentStartedAt, "Unknown Date")} {<FontAwesomeIcon icon={faArrowRight} size="sm" />} {group?.incidentEndedAt ? formatDateTime(group?.incidentEndedAt, "Unknown Date") : "Present"}
+              {formatDateTime(group?.incidentStartedAt, missingStartText())} {<FontAwesomeIcon icon={faArrowRight} size="sm" />} {formatDateTime(group?.incidentEndedAt, missingEndText(group))}
             </p>
           ) : (
             <p className='italic text-slate-600 dark:text-gray-400'>No Date Set</p>
@@ -332,12 +337,16 @@ const IncidentInfo = ({
           loading={isLoading}
           className='flex flex-wrap gap-x-2 gap-y-1 items-center '
         >
-          {group && formatIncidentDuration(group) !== "Ongoing" ? (
-            <p className='whitespace-pre-line max-w-prose text-black dark:text-gray-300'>
+          {group && (
+            <p
+              className={
+                isDurationPlaceholder(formatIncidentDuration(group))
+                  ? "italic text-slate-600 dark:text-gray-400"
+                  : "whitespace-pre-line max-w-prose text-black dark:text-gray-300"
+              }
+            >
               {formatIncidentDuration(group)}
             </p>
-          ) : (
-            <p className='italic text-slate-600 dark:text-gray-400'>Ongoing</p>
           )}
         </PlaceholderDiv>
       </div>

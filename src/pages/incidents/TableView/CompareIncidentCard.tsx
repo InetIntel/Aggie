@@ -14,6 +14,7 @@ import { statusFromGroup, IncidentTableStatus } from "./statusFromGroup";
 import { CoverageBadge } from "../IncidentCoverage";
 import DropdownMenu from "../../../components/DropdownMenu";
 import { useFormatters } from "../../../utils/useFormatters";
+import { formatIncidentDuration, missingEndText, missingStartText } from "../../../utils/incidentTimes";
 
 interface IProps {
   group: Group;
@@ -26,15 +27,6 @@ const statusClass: Record<IncidentTableStatus, string> = {
   Open: "bg-slate-100 text-slate-700 dark:bg-gray-700 dark:text-gray-300",
   Closed: "bg-purple-100 text-purple-700 dark:bg-purple-100 dark:saturate-[0.7]",
   "In Progress": "bg-blue-100 text-blue-700 dark:bg-blue-100 dark:saturate-[0.7]",
-};
-
-const formatDuration = (seconds?: number | null) => {
-  if (!seconds || seconds <= 0) return null;
-  const mins = Math.round(seconds / 60);
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"}`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return rem ? `${hrs}h ${rem}m` : `${hrs}h`;
 };
 
 const formatAssignedTo = (group: Group) => {
@@ -61,7 +53,6 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 const CompareIncidentCard = ({ group, onRemove, onOpenAsns }: IProps) => {
   const { formatDateTime } = useFormatters();
   const status = statusFromGroup(group);
-  const duration = formatDuration(group.incidentDurationSeconds);
   const reportCount = group._reports?.length ?? 0;
   const asnCount = group.impactedAsns?.length ?? 0;
 
@@ -122,9 +113,9 @@ const CompareIncidentCard = ({ group, onRemove, onOpenAsns }: IProps) => {
 
       <div className='flex-1 min-h-0 overflow-y-auto'>
         <dl className='flex flex-col gap-1 text-xs text-slate-700 dark:text-gray-300'>
-          <Row label='Start:'>{formatDateTime(group.incidentStartedAt)}</Row>
-          <Row label='End:'>{formatDateTime(group.incidentEndedAt)}</Row>
-          <Row label='Duration:'>{duration ?? "—"}</Row>
+          <Row label='Start:'>{formatDateTime(group.incidentStartedAt, missingStartText())}</Row>
+          <Row label='End:'>{formatDateTime(group.incidentEndedAt, missingEndText(group))}</Row>
+          <Row label='Duration:'>{formatIncidentDuration(group)}</Row>
           <Row label='Reports:'>{reportCount}</Row>
           <Row label='Assigned:'>{formatAssignedTo(group)}</Row>
           {group.locationName && (

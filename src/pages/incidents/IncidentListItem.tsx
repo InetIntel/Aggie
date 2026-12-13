@@ -15,6 +15,7 @@ import AggieButton from "../../components/AggieButton";
 import MultiSelectListItem from "../../components/MultiSelectListItem";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
 import CreateEditIncidentForm from "./CreateEditIncidentForm";
+import { missingEndText, missingStartText } from "../../utils/incidentTimes";
 import AggieDialog from "../../components/AggieDialog";
 import DropdownMenu from "../../components/DropdownMenu";
 import AggieSwitch from "../../components/AggieSwitch";
@@ -153,9 +154,9 @@ const IncidentListItem = ({
             </div>
             <div className='text-xs dark:text-gray-300'>
               {(item.incidentStartedAt || item.incidentEndedAt) && <p>
-                  <span>{formatDateTime(item.incidentStartedAt, "Unknown Date")}</span>
+                  <span>{formatDateTime(item.incidentStartedAt, missingStartText())}</span>
                   <span>{" "}<FontAwesomeIcon icon={faArrowRight} size="xs" />{" "}</span>
-                  <span>{formatDateTime(item.incidentEndedAt, "Unknown Date")}</span>
+                  <span>{formatDateTime(item.incidentEndedAt, missingEndText(item))}</span>
               </p>}
             </div>
           </div>

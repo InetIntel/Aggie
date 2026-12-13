@@ -17,7 +17,7 @@ import { CoverageBadge, coveragePercent } from "../IncidentCoverage";
 import ImpactedAsnTable from "../Incident/ImpactedAsnTable";
 import GroupReportListItem from "../Incident/GroupReportListItem";
 import AsnChips from "./AsnChips";
-import { formatIncidentDuration } from "../incidentDuration";
+import { formatIncidentDuration, missingEndText, missingStartText } from "../../../utils/incidentTimes";
 import { useFormatters } from "../../../utils/useFormatters";
 import { getUserDirectory } from "../../../api/users";
 import type { GroupSortBy } from "../../../api/common";
@@ -308,33 +308,41 @@ const IncidentsTable = ({
             <span className="uppercase tracking-wide text-[12px] font-bold text-slate-500 dark:text-gray-400">
               Start:
             </span>
-            <div className="flex items-baseline gap-x-2">
-              <span>{formatDate(inc.incidentStartedAt)}</span>
-              <span>
-                {formatTime(inc.incidentStartedAt)}
-                {tzStart && (
-                  <span className="text-slate-400 dark:text-gray-500">
-                    {" "}
-                    {tzStart}
-                  </span>
-                )}
-              </span>
-            </div>
+            {inc.incidentStartedAt ? (
+              <div className="flex items-baseline gap-x-2">
+                <span>{formatDate(inc.incidentStartedAt)}</span>
+                <span>
+                  {formatTime(inc.incidentStartedAt)}
+                  {tzStart && (
+                    <span className="text-slate-400 dark:text-gray-500">
+                      {" "}
+                      {tzStart}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <span className="italic text-slate-500 dark:text-gray-400">{missingStartText()}</span>
+            )}
             <span className="uppercase tracking-wide text-[12px] font-bold text-slate-500 dark:text-gray-400 mt-1">
               End:
             </span>
-            <div className="flex items-baseline gap-x-2">
-              <span>{formatDate(inc.incidentEndedAt)}</span>
-              <span>
-                {formatTime(inc.incidentEndedAt)}
-                {tzEnd && (
-                  <span className="text-slate-400 dark:text-gray-500">
-                    {" "}
-                    {tzEnd}
-                  </span>
-                )}
-              </span>
-            </div>
+            {inc.incidentEndedAt ? (
+              <div className="flex items-baseline gap-x-2">
+                <span>{formatDate(inc.incidentEndedAt)}</span>
+                <span>
+                  {formatTime(inc.incidentEndedAt)}
+                  {tzEnd && (
+                    <span className="text-slate-400 dark:text-gray-500">
+                      {" "}
+                      {tzEnd}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <span className="italic text-slate-500 dark:text-gray-400">{missingEndText(inc)}</span>
+            )}
           </div>
         );
       },

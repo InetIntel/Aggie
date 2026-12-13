@@ -9,6 +9,7 @@ import type { Group } from "../../api/groups/types";
 import type { AsnInfo } from "../../api/asn/types";
 import { resolveTimeZone } from "../../utils/dateFormat";
 import { useFormatters } from "../../utils/useFormatters";
+import { formatIncidentDuration, missingEndText, missingStartText } from "../../utils/incidentTimes";
 import TagsList from "../../components/Tags/TagsList";
 import Tooltip from "../../components/Tooltip";
 import { DPC_TIMELINE_HELP, IPC_TIMELINE_HELP } from "../../utils/populationCoverageHelp";
@@ -16,13 +17,11 @@ import SocialMediaIcon from "../../components/SocialMediaPost/SocialMediaIcon";
 import {
   coverageTier,
   dedupeLocations,
-  formatDuration,
   formatHeadingDate,
   GeoScopeLookup,
   isOngoing,
   startTimeOf,
   TIER_STYLES,
-  toTime,
 } from "./timelineHelpers";
 
 countries.registerLocale(enLocale);
@@ -100,9 +99,6 @@ interface IProps {
 const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
   const { prefs, formatDateTime, formatTimeZone } = useFormatters();
   const ongoing = isOngoing(group);
-  const start = toTime(group.incidentStartedAt);
-  const end = toTime(group.incidentEndedAt);
-  const durationMs = start !== null ? (end ?? Date.now()) - start : null;
   const asns = group.impactedAsns ?? [];
   // One row per ASN (repeats dropped), paired with its organization.
   const asnRows = Array.from(new Set(asns.map((a) => a.toLowerCase()))).map((a) => ({
@@ -138,26 +134,21 @@ const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
           <div className='flex items-baseline gap-1.5'>
             <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Start</dt>
             <dd>
-              {formatDateTime(group.incidentStartedAt, "Unknown")}{" "}
+              {formatDateTime(group.incidentStartedAt, missingStartText())}{" "}
               <span className='text-slate-400'>{formatTimeZone(group.incidentStartedAt)}</span>
             </dd>
           </div>
           <div className='flex items-baseline gap-1.5'>
             <dt className='text-[10px] uppercase tracking-wider text-slate-400'>End</dt>
             <dd>
-              {formatDateTime(group.incidentEndedAt, ongoing ? "Ongoing" : "Unknown")}{" "}
+              {formatDateTime(group.incidentEndedAt, missingEndText(group))}{" "}
               <span className='text-slate-400'>{formatTimeZone(group.incidentEndedAt)}</span>
             </dd>
           </div>
-          {durationMs !== null && (
-            <div className='flex items-baseline gap-1.5'>
-              <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Duration</dt>
-              <dd>
-                {formatDuration(durationMs)}
-                {end === null && ongoing ? " so far" : ""}
-              </dd>
-            </div>
-          )}
+          <div className='flex items-baseline gap-1.5'>
+            <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Duration</dt>
+            <dd>{formatIncidentDuration(group)}</dd>
+          </div>
         </dl>
         {locations.length > 0 && (
           <div className='mt-2 flex flex-wrap gap-1'>
