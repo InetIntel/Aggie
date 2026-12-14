@@ -31,7 +31,7 @@ import {
 } from "../../../api/common";
 import SocialMediaIcon from "../../../components/SocialMediaPost/SocialMediaIcon";
 import AggieToken from "../../../components/AggieToken";
-import DateTime from "../../../components/DateTime";
+import { ReportDateCell, ReportStartTimeCell } from "./ReportDateCells";
 
 const dash = <span className='text-slate-500 dark:text-gray-400'>—</span>;
 
@@ -141,7 +141,7 @@ const IncidentCell = ({ report }: { report: Report }) => {
 
 // Display order is fixed here; collapse order is encoded independently by
 // `collapsePriority` (higher = more persistent). As the table narrows, columns
-// collapse in this order: signal → status → Incident → date → ASN; platform has
+// collapse in this order: signal → status → Incident → start time → date → ASN; platform has
 // no priority so it always stays. Widths are the per-column minimums.
 interface GroupOption {
   key: string;
@@ -271,10 +271,21 @@ export const buildReportColumns = ({
           />
         </ColumnHeaderControls>
       ),
-      minWidth: 200,
+      minWidth: 110,
+      collapsePriority: 5,
+      tdClassName: "whitespace-nowrap text-xs",
+      cell: (report) => <ReportDateCell dateString={report.authoredAt} />,
+    },
+    {
+      // Same timestamp as Date (`authoredAt`; for IODA/Cloudflare alerts this
+      // is the event start). Sorting and date filters live on the Date column.
+      id: "startTime",
+      header: "Start Time",
+      minWidth: 170,
       collapsePriority: 4,
       tdClassName: "whitespace-nowrap text-xs",
-      cell: (report) => <DateTime dateString={report.authoredAt} />,
+      spilloverLabel: "Start Time",
+      cell: (report) => <ReportStartTimeCell dateString={report.authoredAt} />,
     },
     {
       id: "source",
@@ -316,7 +327,7 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 325,
-      collapsePriority: 5,
+      collapsePriority: 6,
       cell: (report) => <NetworkCell report={report} />,
     },
     {

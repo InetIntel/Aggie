@@ -203,13 +203,23 @@ still escape it.
   by `reportNetwork()` in `src/components/SocialMediaPost/reportParser.ts` from
   `report.asn` + `report.metadata.rawAPIResponse.entityName/entityScope`. A single
   report has one ASN / one scope, so the cell is a short stacked ASN / network /
-  scope; `id: "source"`, `minWidth: 325`, `collapsePriority: 5`.
+  scope; `id: "source"`, `minWidth: 325`, `collapsePriority: 6`.
 - Columns (display order, `minWidth` / `collapsePriority`): `platform` (100, always
-  on), `status` (140 / 2), `date` (200 / 4), `source`/ASN (325 / 5), `incident`
-  (200 / 3, the `grow` column), `signal` (200 / 1). Collapse order as the table narrows
-  (lowest priority first): signal → status → Incident → date → ASN; platform always
-  stays. (ASN is kept more persistent than date — see "other fixes" — so date drops
-  into "More Info" first.)
+  on), `status` (170 / 2), `date` (110 / 5), `startTime` (170 / 4), `source`/ASN
+  (325 / 6), `incident` (200 / 3, the `grow` column), `signal` (200 / 1). Collapse
+  order as the table narrows (lowest priority first): signal → status → Incident →
+  start time → date → ASN; platform always stays. (ASN is kept more persistent than
+  date — see "other fixes" — so date drops into "More Info" first.)
+- The **Date** and **Start Time** cells are in `ReportDateCells.tsx`
+  (`ReportDateCell`, `ReportStartTimeCell`). Both read `report.authoredAt` (for IODA
+  and Cloudflare alerts, the backend sets this to the event start) and use
+  `useFormatters()`, so they honor the user's date order, clock and timezone prefs.
+  - Date shows only the date (e.g. `16/11/2026`), or `Today` when the date is today
+    in the user's timezone.
+  - Start Time shows the time and zone (e.g. `15:46 UTC`). For today, a relative age
+    comes first: `2h ago (14:20 UTC)`.
+  - Sorting and the date filter stay on the Date column header. Start Time has a plain
+    header.
 - The **Signal** tag (`SignalCell`) is sized to match the row text (`text-xs`, was the
   larger `text-sm`) with `px-1.5 py-0.5` padding, and is `whitespace-nowrap` so a label
   like "Active Probing" stays on one line rather than wrapping. Scoped to the alerts
