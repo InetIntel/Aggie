@@ -141,7 +141,7 @@ const IncidentCell = ({ report }: { report: Report }) => {
 
 // Display order is fixed here; collapse order is encoded independently by
 // `collapsePriority` (higher = more persistent). As the table narrows, columns
-// collapse in this order: signal → status → Incident → start time → date → ASN; platform has
+// collapse in this order: status → Incident → signal → start time → date → ASN; platform has
 // no priority so it always stays. Widths are the per-column minimums.
 interface GroupOption {
   key: string;
@@ -248,7 +248,7 @@ export const buildReportColumns = ({
         </ColumnHeaderControls>
       ),
       minWidth: 170,
-      collapsePriority: 2,
+      collapsePriority: 1,
       cell: (report) => <StatusCell report={report} />,
     },
     {
@@ -346,7 +346,7 @@ export const buildReportColumns = ({
         />
       ),
       minWidth: 200,
-      collapsePriority: 3,
+      collapsePriority: 2,
       grow: true,
       cell: (report) => <IncidentCell report={report} />,
     },
@@ -393,8 +393,8 @@ export const buildReportColumns = ({
           />
         </div>
       ),
-      minWidth: 200,
-      collapsePriority: 1,
+      minWidth: 160,
+      collapsePriority: 3,
       noSpillover: true, // signal already shown by the IODA badge in the expanded detail
       cell: (report) => <SignalCell report={report} />,
     },

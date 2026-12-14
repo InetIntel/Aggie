@@ -205,11 +205,17 @@ still escape it.
   report has one ASN / one scope, so the cell is a short stacked ASN / network /
   scope; `id: "source"`, `minWidth: 325`, `collapsePriority: 6`.
 - Columns (display order, `minWidth` / `collapsePriority`): `platform` (100, always
-  on), `status` (170 / 2), `date` (110 / 5), `startTime` (170 / 4), `source`/ASN
-  (325 / 6), `incident` (200 / 3, the `grow` column), `signal` (200 / 1). Collapse
-  order as the table narrows (lowest priority first): signal → status → Incident →
+  on), `status` (170 / 1), `date` (110 / 5), `startTime` (170 / 4), `source`/ASN
+  (325 / 6), `incident` (200 / 2, the `grow` column), `signal` (160 / 3). Collapse
+  order as the table narrows (lowest priority first): status → Incident → signal →
   start time → date → ASN; platform always stays. (ASN is kept more persistent than
   date — see "other fixes" — so date drops into "More Info" first.)
+- **Signal** was moved ahead of status and Incident in the collapse order (it was the
+  first to collapse), so it stays visible on laptop-width windows as in the redesign.
+  Its 160px width fits the "Signal" and "Triage" header filters on one line: the
+  header action is `shrink-0` inside a `nowrap` `<th>`, so a narrower column clips
+  "Triage". Signal has `noSpillover`, so when it does collapse it is not in "More
+  Info" (the expanded detail shows the IODA signal badge).
 - The **Date** and **Start Time** cells are in `ReportDateCells.tsx`
   (`ReportDateCell`, `ReportStartTimeCell`). Both read `report.authoredAt` (for IODA
   and Cloudflare alerts, the backend sets this to the event start) and use
