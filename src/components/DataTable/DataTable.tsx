@@ -335,8 +335,19 @@ function computeFit<T>(
 // sets it to the bar's measured height. The bottom divider is an inset
 // box-shadow rather than a border: cell borders don't travel with a sticky
 // cell, but box-shadows do. Background keeps rows from bleeding through.
-const STICKY_TH =
-  "sticky z-10 bg-white dark:bg-gray-800 shadow-[inset_0_-2px_0_0_#94a3b8] dark:shadow-[inset_0_-2px_0_0_#6b7280]";
+const STICKY_TH_BASE = "sticky z-10";
+const LIGHT_TH =
+  "bg-white dark:bg-gray-800 shadow-[inset_0_-2px_0_0_#94a3b8] dark:shadow-[inset_0_-2px_0_0_#6b7280]";
+// Dark navy header with white text. The header filter and sort buttons use
+// light-grey hover/selected backgrounds and grey icons, which white text can't
+// sit on, so these descendant overrides re-tint them for the dark background.
+// (Their popover panels render in a portal, outside the <th>, so they keep
+// their normal colors.)
+const DARK_TH = [
+  "bg-aggie-navy-900 text-white",
+  "[&_button:hover]:bg-white/15 [&_.bg-slate-200]:bg-white/25",
+  "[&_.text-slate-400]:text-white/50 [&_.text-slate-500]:text-white/70",
+].join(" ");
 const stickyTop = { top: "var(--dt-sticky-top, 0px)" };
 
 function DataTable<T>({
@@ -354,7 +365,11 @@ function DataTable<T>({
   hideExpandBar,
   connectedExpanded,
   tableClassName,
+  headerVariant = "light",
 }: DataTableProps<T>) {
+  const STICKY_TH = `${STICKY_TH_BASE} ${
+    headerVariant === "dark" ? DARK_TH : LIGHT_TH
+  }`;
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   // Stable identity (functional update ⇒ no deps) so the memoized rows below
   // don't re-render just because the callback was recreated.

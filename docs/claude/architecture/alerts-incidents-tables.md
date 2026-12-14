@@ -26,7 +26,17 @@ A caller passes `columns: DataTableColumn<T>[]` and `data: T[]`. Column shape
 
 Other props: `getRowKey`, `rowActions`, `actionsColWidth` (px width of the pinned
 actions/caret column), `expandedContent`, `selection`, `hideExpandBar`,
-`connectedExpanded`, `tableClassName`.
+`connectedExpanded`, `tableClassName`, `headerVariant`.
+
+`headerVariant` sets the header row style:
+
+- `"light"` (default): white header with a grey bottom rule. The incidents table
+  uses it.
+- `"dark"`: navy header (`bg-aggie-navy-900`, `#133B4C`) with white text. The
+  alerts table uses it. Descendant overrides (`DARK_TH` in `DataTable.tsx`) change
+  the light-grey hover and selected backgrounds and the grey icons of the header
+  filter and sort buttons, so they stay readable. The filter popovers render in a
+  portal outside the `<th>`, so they keep their normal colors.
 
 ### Layout model (fixed layout — the table always fits the page)
 
@@ -231,6 +241,14 @@ still escape it.
   like "Active Probing" stays on one line rather than wrapping. Scoped to the alerts
   `SignalCell` — the shared `SIGNAL_BADGE_BASE` (social posts / IODA events) is
   unchanged.
+
+- **Toolbar** (`AllReportsList.tsx`): the alerts toolbar row is, in order, the
+  List | Table toggle, Filter, Sort, Compare. `ReportsFilters` renders Filter and
+  Sort; the alerts page passes the view toggle as `toolbarStart` and Compare as
+  `toolbarEnd`. All four use the teal toolbar style (`toolbarButtonCSS` in
+  `FilterMenu.tsx`). `CompareToolbar` takes `idleClassName` and `hideDivider` for
+  this; the incidents page still uses its default look. The Select button keeps its
+  own row and style.
 
 ## Incidents table
 

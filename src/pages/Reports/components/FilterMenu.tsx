@@ -18,7 +18,9 @@ import { faCaretRight, faFilter } from "@fortawesome/free-solid-svg-icons";
 export const SELECTED_CSS =
   "bg-aggie-lime-400 hover:bg-aggie-lime-500 text-slate-900 dark:saturate-[0.8]";
 
-const triggerCSS = (open: boolean) =>
+// Teal toolbar button (Filter, Sort, and on alerts the view toggle and Compare).
+// `active` = open popover or selected state: the light-teal fill.
+export const toolbarButtonCSS = (open: boolean) =>
   `focus-theme inline-flex items-center gap-1.5 px-2 py-1 rounded-md border-2 border-aggie-secondary-650 font-semibold text-sm ${open
     ? "bg-aggie-secondary-200 text-aggie-secondary-650"
     : "bg-aggie-secondary-500 text-white hover:bg-aggie-secondary-650"
@@ -53,7 +55,7 @@ export const ToolbarPopover = ({
     <>
       <button
         type='button'
-        className={triggerCSS(isOpen)}
+        className={toolbarButtonCSS(isOpen)}
         aria-expanded={isOpen}
         ref={refs.setReference}
         {...getReferenceProps()}

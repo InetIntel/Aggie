@@ -28,6 +28,10 @@ module.exports = {
             650: '#1A5E75',
             900: '#21393D',
           },
+          // Dark navy table header (alerts table redesign).
+          navy: {
+            900: '#133B4C',
+          },
           // Selected filter options and applied filters (filter bar redesign).
           lime: {
             400: '#C4CC00',

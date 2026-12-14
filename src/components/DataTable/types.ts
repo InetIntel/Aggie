@@ -106,4 +106,9 @@ export interface DataTableProps<T> {
    * `text-sm`.
    */
   tableClassName?: string;
+  /**
+   * Header row style. "light" (default) is a white header with a grey bottom
+   * rule; "dark" is the navy header with white text from the alerts redesign.
+   */
+  headerVariant?: "light" | "dark";
 }

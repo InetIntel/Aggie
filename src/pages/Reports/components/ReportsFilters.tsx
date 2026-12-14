@@ -59,6 +59,10 @@ interface IReportFilters {
   autoEnableDedup?: boolean;
   defaultEntityLevelSelection?: string[];
   showPagination?: boolean;
+  /** Extra toolbar buttons before Filter (e.g. the alerts list/table toggle). */
+  toolbarStart?: React.ReactNode;
+  /** Extra toolbar buttons after Sort (e.g. the alerts Compare control). */
+  toolbarEnd?: React.ReactNode;
 }
 
 const TAG_OPTIONS = ["Read", "Unread", "Investigate", "Ignore"];
@@ -158,6 +162,8 @@ const ReportFilters = ({
   defaultEntityLevelSelection,
   showLocationFilters = false,
   showPagination = true,
+  toolbarStart,
+  toolbarEnd,
 }: IReportFilters) => {
   const {
     searchParams,
@@ -610,7 +616,8 @@ const ReportFilters = ({
           )}
         </div>
       )}
-      <div className='flex items-center gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-gray-700'>
+      <div className='flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-gray-700'>
+        {toolbarStart}
         <FilterMenu categories={categories} />
         {/* An incident's own list is always pinned-first, so Sort doesn't apply there. */}
         {!fromGroup && (
@@ -630,6 +637,7 @@ const ReportFilters = ({
             )}
           </ToolbarPopover>
         )}
+        {toolbarEnd}
       </div>
       {headerElement && (
         <div className='flex flex-wrap items-center gap-3 text-sm'>

@@ -13,6 +13,7 @@ import { ALERT_MEDIA_OPTIONS, SOCIAL_MEDIA_OPTIONS } from "../../api/common";
 
 import ReportListItem from "./components/ReportListItem";
 import ReportsFilters from "./components/ReportsFilters";
+import { toolbarButtonCSS } from "./components/FilterMenu";
 import ReportsTable from "./TableView/ReportsTable";
 import ReportsCompareModal from "./TableView/ReportsCompareModal";
 import Pagination from "../../components/Pagination";
@@ -51,6 +52,15 @@ interface StoredSelection {
   compareMode: boolean;
   implicitCompare: boolean;
 }
+
+// One segment of the List | Table toggle: teal like the other toolbar buttons;
+// the selected view gets the light-teal fill. The group carries the border.
+const viewSegmentCSS = (selected: boolean) =>
+  `focus-theme px-2 py-1 text-sm font-semibold inline-flex gap-1.5 items-center ${
+    selected
+      ? "bg-aggie-secondary-200 text-aggie-secondary-650"
+      : "bg-aggie-secondary-500 text-white hover:bg-aggie-secondary-650"
+  }`;
 
 function readStoredSelection(): StoredSelection | null {
   try {
@@ -304,67 +314,65 @@ const AllReportsList = ({ alerts }: IProps) => {
     navigate({ pathname: `${id}`, search: searchParams.toString() });
   }
 
+  // Alerts toolbar, in design order: [List | Table] Filter Sort Compare.
+  // ReportsFilters renders Filter and Sort; these go before and after them, in
+  // the same teal style (toolbarButtonCSS).
   const viewToggle = alerts ? (
-    <div className='flex items-center gap-2'>
-      <div
-        role='group'
-        aria-label='View mode'
-        className='inline-flex border border-slate-300 dark:border-gray-600 rounded-lg overflow-hidden bg-white dark:bg-gray-800'
+    <div
+      role='group'
+      aria-label='View mode'
+      className='inline-flex rounded-md border-2 border-aggie-secondary-650 overflow-hidden'
+    >
+      <AggieButton
+        icon={faList}
+        override
+        className={viewSegmentCSS(view === "list")}
+        aria-pressed={view === "list"}
+        onClick={() => {
+          localStorage.setItem(VIEW_STORAGE_KEY, "list");
+          setParams({ view: undefined });
+        }}
       >
-        <AggieButton
-          icon={faList}
-          override
-          className={`px-3 py-1 text-sm font-medium flex gap-2 items-center ${
-            view === "list"
-              ? "bg-aggie-secondary-500 text-white"
-              : "text-slate-600 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-gray-700"
-          }`}
-          aria-pressed={view === "list"}
-          onClick={() => {
-            localStorage.setItem(VIEW_STORAGE_KEY, "list");
-            setParams({ view: undefined });
-          }}
-        >
-          List
-        </AggieButton>
-        <AggieButton
-          icon={faTable}
-          override
-          className={`px-3 py-1 text-sm font-medium flex gap-2 items-center border-l border-slate-300 dark:border-gray-600 ${
-            view === "table"
-              ? "bg-aggie-secondary-500 text-white"
-              : "text-slate-600 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-gray-700"
-          }`}
-          aria-pressed={view === "table"}
-          onClick={() => {
-            localStorage.setItem(VIEW_STORAGE_KEY, "table");
-            // If a report detail is open (list view's right panel = the
-            // /alerts/:id route), drop the :id so it doesn't re-render as a
-            // slide-over drawer in table view. Otherwise just flip the param.
-            if (currentPageId) {
-              const params = new URLSearchParams(searchParams);
-              params.set("view", "table");
-              navigate({
-                pathname: alerts ? "/alerts" : "/mediaposts",
-                search: params.toString(),
-              });
-            } else {
-              setParams({ view: "table" });
-            }
-          }}
-        >
-          Table
-        </AggieButton>
-      </div>
-      <CompareToolbar
-        active={compareMode}
-        count={multiSelect.selection.length}
-        noun='alert'
-        onToggle={toggleCompareMode}
-        onCompare={() => setCompareOpen(true)}
-        onClear={() => multiSelect.set([])}
-      />
+        List
+      </AggieButton>
+      <AggieButton
+        icon={faTable}
+        override
+        className={`border-l-2 border-aggie-secondary-650 ${viewSegmentCSS(view === "table")}`}
+        aria-pressed={view === "table"}
+        onClick={() => {
+          localStorage.setItem(VIEW_STORAGE_KEY, "table");
+          // If a report detail is open (list view's right panel = the
+          // /alerts/:id route), drop the :id so it doesn't re-render as a
+          // slide-over drawer in table view. Otherwise just flip the param.
+          if (currentPageId) {
+            const params = new URLSearchParams(searchParams);
+            params.set("view", "table");
+            navigate({
+              pathname: alerts ? "/alerts" : "/mediaposts",
+              search: params.toString(),
+            });
+          } else {
+            setParams({ view: "table" });
+          }
+        }}
+      >
+        Table
+      </AggieButton>
     </div>
+  ) : undefined;
+
+  const compareControl = alerts ? (
+    <CompareToolbar
+      active={compareMode}
+      count={multiSelect.selection.length}
+      noun='alert'
+      onToggle={toggleCompareMode}
+      onCompare={() => setCompareOpen(true)}
+      onClear={() => multiSelect.set([])}
+      idleClassName={toolbarButtonCSS(false)}
+      hideDivider
+    />
   ) : undefined;
 
   useEffect(() => {
@@ -418,6 +426,8 @@ const AllReportsList = ({ alerts }: IProps) => {
           showEntityLevelFilter={alerts}
           showSignalSourcesFilter={alerts}
           showOngoingFilter={alerts}
+          toolbarStart={viewToggle}
+          toolbarEnd={compareControl}
           headerElement={
             compareMode ? undefined : multiSelect.isActive ? (
               <AggieButton
@@ -465,9 +475,8 @@ const AllReportsList = ({ alerts }: IProps) => {
             />
           </div>
         )}
-        {alerts && (
+        {alerts && compareMode && (
           <div className='flex flex-wrap items-center gap-2 mt-2 text-xs font-medium'>
-            {viewToggle}
             {compareMode && multiSelect.selection.length === 0 && (
               <p className='text-slate-600 dark:text-gray-400'>
                 Select up to {MAX_COMPARE} alerts to compare.

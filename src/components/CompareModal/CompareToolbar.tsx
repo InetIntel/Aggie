@@ -14,6 +14,10 @@ interface IProps {
   onCompare: () => void;
   /** Empty the selection without leaving compare mode. */
   onClear: () => void;
+  /** Classes for the idle "Compare" button, replacing the default bordered look. */
+  idleClassName?: string;
+  /** Drop the divider before the controls (when they aren't next to a view toggle). */
+  hideDivider?: boolean;
 }
 
 // Inline compare control that lives in the toolbar, just after the list/table
@@ -28,16 +32,23 @@ const CompareToolbar = ({
   onToggle,
   onCompare,
   onClear,
+  idleClassName,
+  hideDivider,
 }: IProps) => (
   <div className='inline-flex items-center gap-2'>
     {/* Divider between the view toggle and the compare controls. */}
-    <div
-      aria-hidden='true'
-      className='h-6 w-px bg-slate-300 dark:bg-gray-600'
-    />
+    {!hideDivider && (
+      <div
+        aria-hidden='true'
+        className='h-6 w-px bg-slate-300 dark:bg-gray-600'
+      />
+    )}
     {!active ? (
       <AggieButton
-        className='px-3 py-1 text-sm rounded-lg border bg-white dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-slate-600 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-gray-700'
+        className={
+          idleClassName ??
+          "px-3 py-1 text-sm rounded-lg border bg-white dark:bg-gray-800 border-slate-300 dark:border-gray-600 text-slate-600 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-gray-700"
+        }
         aria-pressed={false}
         onClick={onToggle}
       >

@@ -193,6 +193,7 @@ const ReportsTable = ({
       hideExpandBar
       connectedExpanded
       tableClassName='text-xs'
+      headerVariant='dark'
       actionsColWidth={216}
       rowActions={(report) => (
         <ReportRowActions
