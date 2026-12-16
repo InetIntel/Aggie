@@ -22,6 +22,28 @@ const START_TIME_KEY_BASE = '*';
 // (the latest moment the silence can have begun).
 const OONI_MATCH_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+// An OONI domain alert counts as notable activity only when more than this many watched
+// domains had zero measurements. Smaller alerts stay in the Alerts list but not here.
+// OONI volume alerts (no measurements at all, so no domain list) always count.
+const OONI_MIN_ZERO_DOMAINS = 20;
+
+// Matches reports that are not OONI domain alerts, or that are OONI domain alerts with
+// more than OONI_MIN_ZERO_DOMAINS zero domains. `zeroDomains.N` exists only when the
+// array has more than N items.
+function buildOoniThresholdMatch() {
+  return {
+    $or: [
+      { _media: { $ne: 'ooni' } },
+      { 'metadata.rawAPIResponse.domainMode': { $ne: 'selected' } },
+      {
+        [`metadata.rawAPIResponse.zeroDomains.${OONI_MIN_ZERO_DOMAINS}`]: {
+          $exists: true,
+        },
+      },
+    ],
+  };
+}
+
 function buildOutageReportMatch(timeWindow) {
   return {
     isOutageEvent: true,
@@ -34,6 +56,7 @@ function buildOutageReportMatch(timeWindow) {
       $type: 'string',
       $ne: '',
     },
+    ...buildOoniThresholdMatch(),
   };
 }
 
@@ -630,6 +653,7 @@ function projectNotableActivityToReports(activity, reports) {
 module.exports = {
   HIGH_CONFIDENCE_MIN_COUNT,
   OONI_MATCH_WINDOW_MS,
+  OONI_MIN_ZERO_DOMAINS,
   buildOutageReportMatch,
   clusterRowsByStartTime,
   regroupRowsToGrid,
