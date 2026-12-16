@@ -19,7 +19,7 @@ import GroupReportListItem from "../Incident/GroupReportListItem";
 import IncidentReportAccessNotice from "../IncidentReportAccessNotice";
 import AxiosErrorCard from "../../../components/AxiosErrorCard";
 import AsnChips from "./AsnChips";
-import { formatDurationFromSeconds } from "../../../utils/format";
+import { formatIncidentDuration, missingEndText, missingStartText } from "../../../utils/incidentTimes";
 import { useFormatters } from "../../../utils/useFormatters";
 import { getUserDirectory } from "../../../api/users";
 import type { GroupSortBy } from "../../../api/common";
@@ -34,6 +34,8 @@ import type {
   DataTableSelection,
 } from "../../../components/DataTable/types";
 import AggieButton from "../../../components/AggieButton";
+import Tooltip from "../../../components/Tooltip";
+import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import AggieDialog from "../../../components/AggieDialog";
 import ConfirmationDialog from "../../../components/ConfirmationDialog";
 import CreateEditIncidentForm from "../CreateEditIncidentForm";
@@ -321,33 +323,41 @@ const IncidentsTable = ({
             <span className="uppercase tracking-wide text-[12px] font-bold text-slate-500 dark:text-gray-400">
               Start:
             </span>
-            <div className="flex items-baseline gap-x-2">
-              <span>{formatDate(inc.incidentStartedAt)}</span>
-              <span>
-                {formatTime(inc.incidentStartedAt)}
-                {tzStart && (
-                  <span className="text-slate-400 dark:text-gray-500">
-                    {" "}
-                    {tzStart}
-                  </span>
-                )}
-              </span>
-            </div>
+            {inc.incidentStartedAt ? (
+              <div className="flex items-baseline gap-x-2">
+                <span>{formatDate(inc.incidentStartedAt)}</span>
+                <span>
+                  {formatTime(inc.incidentStartedAt)}
+                  {tzStart && (
+                    <span className="text-slate-400 dark:text-gray-500">
+                      {" "}
+                      {tzStart}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <span className="italic text-slate-500 dark:text-gray-400">{missingStartText()}</span>
+            )}
             <span className="uppercase tracking-wide text-[12px] font-bold text-slate-500 dark:text-gray-400 mt-1">
               End:
             </span>
-            <div className="flex items-baseline gap-x-2">
-              <span>{formatDate(inc.incidentEndedAt)}</span>
-              <span>
-                {formatTime(inc.incidentEndedAt)}
-                {tzEnd && (
-                  <span className="text-slate-400 dark:text-gray-500">
-                    {" "}
-                    {tzEnd}
-                  </span>
-                )}
-              </span>
-            </div>
+            {inc.incidentEndedAt ? (
+              <div className="flex items-baseline gap-x-2">
+                <span>{formatDate(inc.incidentEndedAt)}</span>
+                <span>
+                  {formatTime(inc.incidentEndedAt)}
+                  {tzEnd && (
+                    <span className="text-slate-400 dark:text-gray-500">
+                      {" "}
+                      {tzEnd}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <span className="italic text-slate-500 dark:text-gray-400">{missingEndText(inc)}</span>
+            )}
           </div>
         );
       },
@@ -583,14 +593,16 @@ const IncidentsTable = ({
                   )}
                 </div>
                 <div className="flex gap-1 items-center">
-                  <strong className="text-teal-900 dark:text-teal-200 shrink-0">
-                    Direct Population Coverage:
+                  <strong className="inline-flex items-center text-teal-900 dark:text-teal-200 shrink-0">
+                    Direct Population Coverage
+                    <Tooltip content={DPC_TOTAL_HELP} label="About Direct Population Coverage" className="ml-1 mr-0.5" />:
                   </strong>
                   <CoverageBadge value={inc.directPopulationCoverageScore} />
                 </div>
                 <div className="flex gap-1 items-center">
-                  <strong className="text-teal-900 dark:text-teal-200 shrink-0">
-                    Indirect Population Coverage:
+                  <strong className="inline-flex items-center text-teal-900 dark:text-teal-200 shrink-0">
+                    Indirect Population Coverage
+                    <Tooltip content={IPC_TOTAL_HELP} label="About Indirect Population Coverage" className="ml-1 mr-0.5" />:
                   </strong>
                   <CoverageBadge value={inc.indirectPopulationCoverageScore} />
                 </div>
@@ -612,7 +624,7 @@ const IncidentsTable = ({
                   <strong className="text-teal-900 dark:text-teal-200 shrink-0">
                     Incident duration:
                   </strong>
-                  {formatDurationFromSeconds(inc.incidentDurationSeconds)}
+                  {formatIncidentDuration(inc)}
                 </div>
                 <div className="flex gap-1">
                   <strong className="text-teal-900 dark:text-teal-200 shrink-0">

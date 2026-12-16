@@ -20,13 +20,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Group } from "../../../api/groups/types";
 import AggieButton from "../../../components/AggieButton";
 import PlaceholderDiv from "../../../components/PlaceholderDiv";
+import Tooltip from "../../../components/Tooltip";
 import TagsList from "../../../components/Tags/TagsList";
 import UserToken from "../../../components/UserToken";
 //import VeracityToken from "../../../components/VeracityToken";
 import { IncidentStatuses } from "../IncidentStatuses";
+import { DPC_TOTAL_HELP, IPC_TOTAL_HELP } from "../../../utils/populationCoverageHelp";
 import { getAsnsByIds } from "../../../api/asn";
 import type { AsnInfoMap } from "../../../api/asn/types";
-import { formatDurationFromSeconds } from "../../../utils/format";
+import {
+  formatIncidentDuration,
+  isDurationPlaceholder,
+  missingEndText,
+  missingStartText,
+} from "../../../utils/incidentTimes";
 import { useFormatters } from "../../../utils/useFormatters";
 import ImpactedAsnTable from "./ImpactedAsnTable";
 
@@ -316,7 +323,7 @@ const IncidentInfo = ({
         >
           {(group?.incidentStartedAt || group?.incidentEndedAt) ? (
             <p className='whitespace-pre-line max-w-prose text-black dark:text-gray-300'>
-              {formatDateTime(group?.incidentStartedAt, "Unknown Date")} {<FontAwesomeIcon icon={faArrowRight} size="sm" />} {group?.incidentEndedAt ? formatDateTime(group?.incidentEndedAt, "Unknown Date") : "Present"}
+              {formatDateTime(group?.incidentStartedAt, missingStartText())} {<FontAwesomeIcon icon={faArrowRight} size="sm" />} {formatDateTime(group?.incidentEndedAt, missingEndText(group))}
             </p>
           ) : (
             <p className='italic text-slate-600 dark:text-gray-400'>No Date Set</p>
@@ -330,12 +337,16 @@ const IncidentInfo = ({
           loading={isLoading}
           className='flex flex-wrap gap-x-2 gap-y-1 items-center '
         >
-          {typeof group?.incidentDurationSeconds === "number" && group.incidentDurationSeconds >= 0 ? (
-            <p className='whitespace-pre-line max-w-prose text-black dark:text-gray-300'>
-              {formatDurationFromSeconds(group.incidentDurationSeconds)}
+          {group && (
+            <p
+              className={
+                isDurationPlaceholder(formatIncidentDuration(group))
+                  ? "italic text-slate-600 dark:text-gray-400"
+                  : "whitespace-pre-line max-w-prose text-black dark:text-gray-300"
+              }
+            >
+              {formatIncidentDuration(group)}
             </p>
-          ) : (
-            <p className='italic text-slate-600 dark:text-gray-400'>Ongoing</p>
           )}
         </PlaceholderDiv>
       </div>
@@ -351,7 +362,10 @@ const IncidentInfo = ({
       </div>
 
       <div className="flex gap-2 items-start pt-2">
-        <span className="whitespace-nowrap">Direct Population Coverage:</span>
+        <span className="inline-flex items-center whitespace-nowrap">
+          Direct Population Coverage
+          <Tooltip content={DPC_TOTAL_HELP} label="About Direct Population Coverage" className="ml-1 text-xs" />:
+        </span>
         <PlaceholderDiv
           loading={isLoading}
           className="flex flex-wrap gap-x-2 gap-y-1 items-center "
@@ -367,7 +381,10 @@ const IncidentInfo = ({
       </div>
 
       <div className="flex gap-2 items-start pt-2">
-        <span className="whitespace-nowrap">Indirect Population Coverage:</span>
+        <span className="inline-flex items-center whitespace-nowrap">
+          Indirect Population Coverage
+          <Tooltip content={IPC_TOTAL_HELP} label="About Indirect Population Coverage" className="ml-1 text-xs" />:
+        </span>
         <PlaceholderDiv
           loading={isLoading}
           className="flex flex-wrap gap-x-2 gap-y-1 items-center "

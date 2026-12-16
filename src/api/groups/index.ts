@@ -31,7 +31,8 @@ export const getGroups = async (
   }
 };
 
-// Every published incident (includes "Shared with Networks"), open and closed.
+// Every published, non-restricted incident (includes "Shared with Networks"),
+// open and closed. Restricted incidents are excluded for every user.
 // /api/group pages at 100, so keep fetching until we have the full total.
 export const getPublishedGroups = async () => {
   const results: Group[] = [];
@@ -39,6 +40,7 @@ export const getPublishedGroups = async () => {
     const params = new URLSearchParams({
       stages: "published",
       closed: "all",
+      excludeRestricted: "true",
       sortBy: "descStartDate",
       page: String(page),
     });
@@ -91,7 +93,13 @@ export const newGroup = async (groupData: Partial<GroupEditableData>) => {
 };
 
 export const editGroup = async (group: Group | Partial<GroupEditableData>) => {
-  const updateValues = omitBy(group, (v) => isNil(v) || v === "");
+  // Keep null for the incident times: null means "clear this time".
+  const updateValues = omitBy(
+    group,
+    (v, key) =>
+      (isNil(v) || v === "") &&
+      !(v === null && (key === "incidentStartedAt" || key === "incidentEndedAt"))
+  );
 
   const { data } = await axios.put<Group>(
     "/api/group/" + group._id,

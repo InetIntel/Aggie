@@ -50,6 +50,9 @@ export interface Group extends hasId {
   incidentStartedAt: Date;
   incidentEndedAt: Date;
   incidentDurationSeconds?: number | null; 
+  // true when a user set the time. Alert updates then do not change it.
+  incidentStartedAtManual?: boolean;
+  incidentEndedAtManual?: boolean;
   impactedAsns?: string[]; 
   impactedGeoScopes?: string[];
   directPopulationCoverageScore?: number | null;
@@ -76,8 +79,11 @@ export interface GroupEditableData extends Partial<hasId> {
   public: boolean;
   escalated: boolean;
   accessPolicy?: IncidentAccessPolicy;
-  incidentStartedAt: Date;
-  incidentEndedAt: Date;
+  incidentStartedAt: Date | null;
+  incidentEndedAt: Date | null;
+  // Send false to go back to the time calculated from the alerts.
+  incidentStartedAtManual?: boolean;
+  incidentEndedAtManual?: boolean;
   impactedAsns?: string[]; 
   impactedGeoScopes?: string[];
 }

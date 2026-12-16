@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
@@ -8,18 +9,19 @@ import type { Group } from "../../api/groups/types";
 import type { AsnInfo } from "../../api/asn/types";
 import { resolveTimeZone } from "../../utils/dateFormat";
 import { useFormatters } from "../../utils/useFormatters";
+import { formatIncidentDuration, missingEndText, missingStartText } from "../../utils/incidentTimes";
 import TagsList from "../../components/Tags/TagsList";
+import Tooltip from "../../components/Tooltip";
+import { DPC_TIMELINE_HELP, IPC_TIMELINE_HELP } from "../../utils/populationCoverageHelp";
 import SocialMediaIcon from "../../components/SocialMediaPost/SocialMediaIcon";
 import {
   coverageTier,
   dedupeLocations,
-  formatDuration,
   formatHeadingDate,
   GeoScopeLookup,
   isOngoing,
   startTimeOf,
   TIER_STYLES,
-  toTime,
 } from "./timelineHelpers";
 
 countries.registerLocale(enLocale);
@@ -51,13 +53,24 @@ function StatusPill({ ongoing }: { ongoing: boolean }) {
   );
 }
 
-function CoverageMeter({ label, value }: { label: string; value?: number | null }) {
+function CoverageMeter({
+  label,
+  value,
+  help,
+}: {
+  label: string;
+  value?: number | null;
+  help?: ReactNode;
+}) {
   const tier = coverageTier(value);
   const style = TIER_STYLES[tier];
   const pct = typeof value === "number" ? Math.min(Math.max(value, 0), 1) * 100 : 0;
   return (
     <div className='flex-1 min-w-[12rem]'>
-      <p className={sectionLabel}>{label}</p>
+      <p className={`${sectionLabel} inline-flex items-center`}>
+        {label}
+        {help && <Tooltip content={help} label={`About ${label}`} className='ml-1' />}
+      </p>
       <div className='mt-1 flex items-baseline gap-3'>
         <span className='text-2xl font-medium text-slate-800 dark:text-gray-100'>
           {typeof value === "number" ? `${pct.toFixed(1)}%` : "N/A"}
@@ -86,9 +99,6 @@ interface IProps {
 const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
   const { prefs, formatDateTime, formatTimeZone } = useFormatters();
   const ongoing = isOngoing(group);
-  const start = toTime(group.incidentStartedAt);
-  const end = toTime(group.incidentEndedAt);
-  const durationMs = start !== null ? (end ?? Date.now()) - start : null;
   const asns = group.impactedAsns ?? [];
   // One row per ASN (repeats dropped), paired with its organization.
   const asnRows = Array.from(new Set(asns.map((a) => a.toLowerCase()))).map((a) => ({
@@ -124,26 +134,21 @@ const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
           <div className='flex items-baseline gap-1.5'>
             <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Start</dt>
             <dd>
-              {formatDateTime(group.incidentStartedAt, "Unknown")}{" "}
+              {formatDateTime(group.incidentStartedAt, missingStartText())}{" "}
               <span className='text-slate-400'>{formatTimeZone(group.incidentStartedAt)}</span>
             </dd>
           </div>
           <div className='flex items-baseline gap-1.5'>
             <dt className='text-[10px] uppercase tracking-wider text-slate-400'>End</dt>
             <dd>
-              {formatDateTime(group.incidentEndedAt, ongoing ? "Ongoing" : "Unknown")}{" "}
+              {formatDateTime(group.incidentEndedAt, missingEndText(group))}{" "}
               <span className='text-slate-400'>{formatTimeZone(group.incidentEndedAt)}</span>
             </dd>
           </div>
-          {durationMs !== null && (
-            <div className='flex items-baseline gap-1.5'>
-              <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Duration</dt>
-              <dd>
-                {formatDuration(durationMs)}
-                {end === null && ongoing ? " so far" : ""}
-              </dd>
-            </div>
-          )}
+          <div className='flex items-baseline gap-1.5'>
+            <dt className='text-[10px] uppercase tracking-wider text-slate-400'>Duration</dt>
+            <dd>{formatIncidentDuration(group)}</dd>
+          </div>
         </dl>
         {locations.length > 0 && (
           <div className='mt-2 flex flex-wrap gap-1'>
@@ -168,10 +173,12 @@ const TimelineCard = ({ group, getAsnInfo, geo }: IProps) => {
         <CoverageMeter
           label='Direct population coverage'
           value={group.directPopulationCoverageScore}
+          help={DPC_TIMELINE_HELP}
         />
         <CoverageMeter
           label='Indirect population coverage'
           value={group.indirectPopulationCoverageScore}
+          help={IPC_TIMELINE_HELP}
         />
       </div>
 

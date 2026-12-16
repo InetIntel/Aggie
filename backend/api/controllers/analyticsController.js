@@ -18,6 +18,7 @@ const {
   removeReportsFromGroup,
 } = require('../utils/reportGroupActions');
 const { countReports } = require('../utils/reportCounts');
+const { manualTimeFlagsForCreate } = require('../utils/incidentDuration');
 const { filterNotableActivitiesForUser } = require('../utils/analyticsAccess');
 const { buildOutageReportMatch } = require('../utils/analyticsAggregation');
 const { combineReportFilters } = require('../utils/reportSourceAccess');
@@ -191,10 +192,17 @@ exports.analytics_create_incident = async (req, res) => {
       return res.status(400).send('group payload is required');
     }
 
-    const { accessPolicy, ...safeGroupPayload } = groupPayload;
+    const {
+      accessPolicy,
+      incidentDurationSeconds,
+      incidentStartedAtManual,
+      incidentEndedAtManual,
+      ...safeGroupPayload
+    } = groupPayload;
 
     const group = await Group.create({
       ...safeGroupPayload,
+      ...manualTimeFlagsForCreate(safeGroupPayload),
       creator: req.user,
     });
 

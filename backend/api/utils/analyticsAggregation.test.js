@@ -6,6 +6,8 @@ const {
   mergeOoniRows,
   formatNotableActivity,
   projectNotableActivityToReports,
+  buildOutageReportMatch,
+  OONI_MIN_ZERO_DOMAINS,
 } = require('./analyticsAggregation');
 
 const KEY = 'as44244|islamic republic of iran';
@@ -382,4 +384,19 @@ test('report buckets for the chart follow the viewer zone', () => {
   row.startedAtPerReport = [ms('2026-09-30T03:59:00.000Z')];
   const activity = formatNotableActivity(row, nyWindow);
   assert.equal(activity.reportBuckets[0].bucketStart.toISOString(), '2026-09-29T04:00:00.000Z');
+});
+
+test('outage match keeps OONI domain alerts only above the zero-domain threshold', () => {
+  const match = buildOutageReportMatch({
+    rangeStartUtc: new Date('2026-12-01T00:00:00Z'),
+    rangeEndUtc: new Date('2026-12-02T00:00:00Z'),
+  });
+  assert.equal(OONI_MIN_ZERO_DOMAINS, 20);
+  assert.equal(match.isOutageEvent, true);
+  assert.deepEqual(match.$or, [
+    { _media: { $ne: 'ooni' } },
+    { 'metadata.rawAPIResponse.domainMode': { $ne: 'selected' } },
+    // Index 20 exists only when the array has 21 or more items, so more than 20.
+    { 'metadata.rawAPIResponse.zeroDomains.20': { $exists: true } },
+  ]);
 });

@@ -69,6 +69,10 @@ let schema = new mongoose.Schema({
   incidentStartedAt: {type: Date, index: true},
   incidentEndedAt: { type: Date, index: true },
   incidentDurationSeconds: { type: Number, default: null },
+  // true when a user set the time. The automatic calculation from member
+  // alerts (api/utils/incidentDuration.js) then does not change that time.
+  incidentStartedAtManual: { type: Boolean, default: false },
+  incidentEndedAtManual: { type: Boolean, default: false },
   impactedAsns: { type: [String], default:[] },
   impactedGeoScopes:{ type: [String], default:[] },
   tags: { type: [String], default: [] },
@@ -367,6 +371,14 @@ Group.queryGroups = function (query, page, options, callback) {
     }
   }
   delete filter.stages;
+
+  // Opt-in: drop team-restricted incidents for everyone, admins included. Used by
+  // views meant to be shared broadly (e.g. the published timeline), where the
+  // per-user access filter alone would still let admins and team members see them.
+  if (query.excludeRestricted === 'true') {
+    filter.$and = (filter.$and || []).concat([{ 'accessPolicy.mode': { $ne: 'restricted' } }]);
+  }
+  delete filter.excludeRestricted;
 
   const statusExpression = {
     $switch: {

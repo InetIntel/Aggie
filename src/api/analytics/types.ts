@@ -4,6 +4,7 @@ export const ANALYTICS_RANGE_PRESETS = [
   "last24h",
   "last3d",
   "last7d",
+  "last15d",
   "last30d",
   "custom",
 ] as const;

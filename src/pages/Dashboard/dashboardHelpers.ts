@@ -122,6 +122,7 @@ const presetBuckets: Record<
   last24h: ["1h", "6h"],
   last3d: ["1h", "6h", "24h"],
   last7d: ["1h", "6h", "24h"],
+  last15d: ["6h", "24h"],
   last30d: ["6h", "24h"],
 };
 

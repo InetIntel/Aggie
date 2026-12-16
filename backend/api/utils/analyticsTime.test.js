@@ -206,7 +206,7 @@ test('presets still reject a bucket they do not offer', () => {
 });
 
 test('rolling presets span their number of days back from the snapped now', () => {
-  const expected = { last24h: 1, last3d: 3, last7d: 7, last30d: 30 };
+  const expected = { last24h: 1, last3d: 3, last7d: 7, last15d: 15, last30d: 30 };
   for (const [range, days] of Object.entries(expected)) {
     const window = resolveAnalyticsTimeWindow({ range, now: NOW });
     assert.equal(iso(window.rangeEndUtc), '2026-09-29T15:40:00.000Z');
